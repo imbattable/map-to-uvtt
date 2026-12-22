@@ -1,0 +1,256 @@
+{
+  "description": "Shared Portal Wall-cutting contract verified against both Python (portals.py) and browser JS (draft.js).",
+  "cases": [
+    {
+      "name": "straight_middle_cut",
+      "walls": [[[0, 0], [10, 0]]],
+      "portals": [[[4, 0], [6, 0]]],
+      "expected_freestanding": [false],
+      "expected_drawn_walls": [
+        [[0, 0], [4, 0]],
+        [[6, 0], [10, 0]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [4, 0]],
+        [[6, 0], [10, 0]]
+      ]
+    },
+    {
+      "name": "straight_flush_at_open_end",
+      "walls": [[[0, 0], [10, 0]]],
+      "portals": [[[0, 0], [2, 0]]],
+      "expected_freestanding": [false],
+      "expected_drawn_walls": [
+        [[2, 0], [10, 0]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [10, 0]]
+      ]
+    },
+    {
+      "name": "two_portals_same_wall",
+      "walls": [[[0, 0], [12, 0]]],
+      "portals": [
+        [[2, 0], [4, 0]],
+        [[8, 0], [10, 0]]
+      ],
+      "expected_freestanding": [false, false],
+      "expected_drawn_walls": [
+        [[0, 0], [2, 0]],
+        [[4, 0], [8, 0]],
+        [[10, 0], [12, 0]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [2, 0]],
+        [[4, 0], [8, 0]],
+        [[10, 0], [12, 0]]
+      ]
+    },
+    {
+      "name": "l_shaped_wall_single_leg_cut",
+      "walls": [[[0, 0], [6, 0], [6, 6]]],
+      "portals": [[[2, 0], [4, 0]]],
+      "expected_freestanding": [false],
+      "expected_drawn_walls": [
+        [[0, 0], [2, 0]],
+        [[4, 0], [6, 0], [6, 6]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [2, 0]],
+        [[4, 0], [6, 0], [6, 6]]
+      ]
+    },
+    {
+      "name": "l_shaped_wall_full_first_leg",
+      "walls": [[[0, 0], [4, 0], [4, 6]]],
+      "portals": [[[0, 0], [4, 0]]],
+      "expected_freestanding": [false],
+      "expected_drawn_walls": [
+        [[4, 0], [4, 6]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [4, 0], [4, 6]]
+      ]
+    },
+    {
+      "name": "closed_ring_single_portal",
+      "walls": [[[0, 0], [6, 0], [6, 6], [0, 6], [0, 0]]],
+      "portals": [[[2, 0], [4, 0]]],
+      "expected_freestanding": [false],
+      "expected_drawn_walls": [
+        [[4, 0], [6, 0], [6, 6], [0, 6], [0, 0], [2, 0]]
+      ],
+      "expected_editor_walls": [
+        [[4, 0], [6, 0], [6, 6], [0, 6], [0, 0], [2, 0]]
+      ]
+    },
+    {
+      "name": "closed_ring_two_portals",
+      "walls": [[[0, 0], [6, 0], [6, 6], [0, 6], [0, 0]]],
+      "portals": [
+        [[2, 0], [4, 0]],
+        [[2, 6], [4, 6]]
+      ],
+      "expected_freestanding": [false, false],
+      "expected_drawn_walls": [
+        [[4, 0], [6, 0], [6, 6], [4, 6]],
+        [[2, 6], [0, 6], [0, 0], [2, 0]]
+      ],
+      "expected_editor_walls": [
+        [[4, 0], [6, 0], [6, 6], [4, 6]],
+        [[2, 6], [0, 6], [0, 0], [2, 0]]
+      ]
+    },
+    {
+      "name": "closed_ring_portal_across_start_point",
+      "walls": [[[3, 0], [6, 0], [6, 6], [0, 6], [0, 0], [3, 0]]],
+      "portals": [[[2, 0], [4, 0]]],
+      "expected_freestanding": [false],
+      "expected_drawn_walls": [
+        [[4, 0], [6, 0], [6, 6], [0, 6], [0, 0], [2, 0]]
+      ],
+      "expected_editor_walls": [
+        [[4, 0], [6, 0], [6, 6], [0, 6], [0, 0], [2, 0]]
+      ]
+    },
+    {
+      "name": "portal_across_corner_freestanding",
+      "walls": [[[0, 0], [4, 0], [4, 4]]],
+      "portals": [[[3, 0], [4, 1]]],
+      "expected_freestanding": [true],
+      "expected_drawn_walls": [
+        [[0, 0], [4, 0], [4, 4]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [4, 0], [4, 4]]
+      ]
+    },
+    {
+      "name": "portal_spanning_two_point_open_wall_freestanding",
+      "walls": [[[0, 0], [4, 0]]],
+      "portals": [[[0, 0], [4, 0]]],
+      "expected_freestanding": [true],
+      "expected_drawn_walls": [
+        [[0, 0], [4, 0]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [4, 0]]
+      ]
+    },
+    {
+      "name": "portal_off_any_wall_freestanding",
+      "walls": [[[0, 0], [6, 0]]],
+      "portals": [[[2, 3], [4, 3]]],
+      "expected_freestanding": [true],
+      "expected_drawn_walls": [
+        [[0, 0], [6, 0]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [6, 0]]
+      ]
+    },
+    {
+      "name": "parallel_walls_picks_exact_host",
+      "walls": [
+        [[0, 0], [8, 0]],
+        [[0, 1], [8, 1]]
+      ],
+      "portals": [[[3, 1], [5, 1]]],
+      "expected_freestanding": [false],
+      "expected_drawn_walls": [
+        [[0, 0], [8, 0]],
+        [[0, 1], [3, 1]],
+        [[5, 1], [8, 1]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [8, 0]],
+        [[0, 1], [3, 1]],
+        [[5, 1], [8, 1]]
+      ]
+    },
+    {
+      "name": "no_walls_keeps_freestanding_portal",
+      "walls": [],
+      "portals": [[[0, 0], [1, 0]]],
+      "expected_freestanding": [true],
+      "expected_drawn_walls": [],
+      "expected_editor_walls": []
+    },
+    {
+      "name": "three_point_collinear_open_wall_freestanding",
+      "walls": [[[0, 0], [2, 0], [4, 0]]],
+      "portals": [[[0, 0], [4, 0]]],
+      "expected_freestanding": [true],
+      "expected_drawn_walls": [
+        [[0, 0], [2, 0], [4, 0]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [2, 0], [4, 0]]
+      ]
+    },
+    {
+      "name": "l_wall_open_ends_freestanding",
+      "walls": [[[0, 0], [4, 0], [4, 4]]],
+      "portals": [[[0, 0], [4, 4]]],
+      "expected_freestanding": [true],
+      "expected_drawn_walls": [
+        [[0, 0], [4, 0], [4, 4]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [4, 0], [4, 4]]
+      ]
+    },
+    {
+      "name": "two_point_wall_with_adjacent_wall_freestanding",
+      "walls": [
+        [[4, 0], [4, 4]],
+        [[0, 0], [4, 0]]
+      ],
+      "portals": [[[0, 0], [4, 0]]],
+      "expected_freestanding": [true],
+      "expected_drawn_walls": [
+        [[0, 0], [4, 0]],
+        [[4, 0], [4, 4]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [4, 0]],
+        [[4, 0], [4, 4]]
+      ]
+    },
+    {
+      "name": "offset_detector_portal_projects_onto_host",
+      "walls": [[[0, 0], [4, 0]]],
+      "portals": [[[1, 0.05], [2, 0.05]]],
+      "expected_portal_bounds": [[[1, 0], [2, 0]]],
+      "expected_freestanding": [false],
+      "expected_drawn_walls": [
+        [[0, 0], [1, 0]],
+        [[2, 0], [4, 0]]
+      ],
+      "expected_editor_walls": [
+        [[0, 0], [1, 0]],
+        [[2, 0], [4, 0]]
+      ]
+    },
+    {
+      "name": "closed_ring_with_adjacent_walls_at_jambs",
+      "walls": [
+        [[0, 0], [6, 0], [6, 6], [0, 6], [0, 0]],
+        [[2, 0], [2, -2]],
+        [[4, 0], [4, -2]]
+      ],
+      "portals": [[[2, 0], [4, 0]]],
+      "expected_freestanding": [false],
+      "expected_drawn_walls": [
+        [[4, 0], [6, 0], [6, 6], [0, 6], [0, 0], [2, 0]],
+        [[2, 0], [2, -2]],
+        [[4, 0], [4, -2]]
+      ],
+      "expected_editor_walls": [
+        [[4, 0], [6, 0], [6, 6], [0, 6], [0, 0], [2, 0]],
+        [[2, 0], [2, -2]],
+        [[4, 0], [4, -2]]
+      ]
+    }
+  ]
+}

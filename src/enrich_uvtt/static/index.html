@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>enrich-uvtt</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <label>Battlemat <input id="file" type="file" accept="image/png,image/jpeg,image/webp" /></label>
+      <span id="status"></span>
+      <button id="undo" type="button" disabled>Undo</button>
+      <button id="redo" type="button" disabled>Redo</button>
+      <button id="discard" type="button" hidden>Discard and start over</button>
+      <button id="export" type="button" disabled>Export</button>
+      <a href="https://github.com/imbattable/map-to-uvtt/releases/latest" target="_blank" rel="noreferrer">v<span id="version"></span> · Updates</a>
+      <span id="cursor-readout">–</span>
+    </header>
+    <dialog id="export-dialog">
+      <h2>Export summary</h2>
+      <label>Export target
+        <select id="export-target">
+          <option value="smoke">Smoke &amp; Spectre</option>
+          <option value="foundry">Foundry</option>
+        </select>
+      </label>
+      <div id="export-body"></div>
+      <button id="export-download" type="button">Download</button>
+      <button id="export-cancel" type="button">Cancel</button>
+    </dialog>
+    <main id="stage">
+      <canvas id="canvas"></canvas>
+      <p id="hint">Drop a battlemat image here or use the file picker.</p>
+      <section id="grid-step" hidden>
+        <h2>Confirm the grid</h2>
+        <div id="grid-controls">
+          <p>Detected size (pixels per grid), then runner-ups:</p>
+          <div id="grid-sizes"></div>
+          <label id="grid-other">Other (whole pixels per grid) <input id="ppg" type="number" min="1" step="1" /></label>
+          <p id="grid-warning" hidden>
+            This size does not tile the image exactly, so importers will stretch the map slightly.
+          </p>
+        </div>
+        <p id="grid-reminder">
+          Hex map? UVTT stores square grids only; set the hex grid type in the VTT after import.
+        </p>
+        <button id="confirm" type="button">Confirm grid</button>
+      </section>
+      <dialog id="spinner" aria-label="Detecting walls" closedby="none">Detecting walls…</dialog>
+      <div id="toolbar" hidden>
+        <button type="button" id="tool-select" data-tool="select" title="Select (V)">Select (V)</button>
+        <button type="button" id="tool-draw" data-tool="wall" title="Draw wall (W)">Draw wall (W)</button>
+        <button type="button" id="tool-portal" data-tool="portal" title="Draw portal (P)">Draw portal (P)</button>
+        <button type="button" id="tool-light" data-tool="light" title="Place light (L)">Place light (L)</button>
+        <button type="button" id="tool-split" data-tool="split" title="Split wall">Split wall</button>
+        <button type="button" id="tool-delete-point" hidden>Delete point</button>
+        <button type="button" id="tool-delete" title="Delete (Del)">Delete</button>
+        <label title="Hold Alt to bypass"><input type="checkbox" id="snap-toggle" checked /> Snap</label>
+      </div>
+      <p id="tool-hint" hidden></p>
+      <div id="popup" hidden>
+        <button type="button" id="popup-close" title="Close (Esc)" aria-label="Close">×</button>
+        <dl id="popup-form"></dl>
+      </div>
+      <aside id="review" hidden>
+        <div id="settings">
+          <fieldset id="strategy">
+            <legend>Wall strategy</legend>
+            <label id="strategy-floor-boundary">
+              <input type="radio" name="strategy" value="floor-boundary" /> Floor outline
+              <small>Best when the map sits on a plain background</small>
+              <em hidden>auto-picked</em>
+            </label>
+            <label id="strategy-paired-edges">
+              <input type="radio" name="strategy" value="paired-edges" /> Wall centrelines
+              <small>Best for thick drawn walls</small>
+              <em hidden>auto-picked</em>
+            </label>
+          </fieldset>
+          <label><input type="checkbox" id="outlines-as-walls" /> Export object outlines as walls</label>
+          <p id="lights-count"></p>
+          <details id="ambient">
+            <summary>Grid and scale</summary>
+            <div id="panel-grid"></div>
+            <label>Feet per square <input id="feet-per-square" type="number" min="1" step="1" value="5" /></label>
+            <label><input id="baked-lighting" type="checkbox" checked /> Baked lighting</label>
+            <label>Ambient light <input id="ambient-light" type="color" value="#ffffff" /></label>
+            <small>Neither Smoke &amp; Spectre nor Foundry reads <code>environment</code>; the file still carries it.</small>
+          </details>
+        </div>
+        <nav id="inventory" aria-label="Inventory">
+          <section class="group" data-group="walls">
+            <header>
+              <button type="button" class="collapse" aria-expanded="true">Walls</button>
+              <label><input type="checkbox" id="show-walls" checked /> Show</label>
+              <button type="button" id="signoff-walls" class="signoff" data-category="walls">Sign off walls</button>
+            </header>
+            <div class="body">
+              <section class="group" data-group="structural">
+                <header>
+                  <button type="button" class="collapse" aria-expanded="true">Structural</button>
+                  <label><input type="checkbox" id="show-structural" checked /> Show</label>
+                </header>
+                <ul class="items"></ul>
+              </section>
+              <section class="group" data-group="outlines">
+                <header>
+                  <button type="button" class="collapse" aria-expanded="true">Object outlines</button>
+                  <label><input type="checkbox" id="show-outlines" checked /> Show</label>
+                </header>
+                <ul class="items"></ul>
+              </section>
+            </div>
+          </section>
+          <section class="group" data-group="portals">
+            <header>
+              <button type="button" class="collapse" aria-expanded="true">Portals</button>
+              <label><input type="checkbox" id="show-portals" checked /> Show</label>
+              <button type="button" id="signoff-portals" class="signoff" data-category="portals">Sign off portals</button>
+            </header>
+            <ul class="items"></ul>
+          </section>
+          <section class="group" data-group="lights">
+            <header>
+              <button type="button" class="collapse" aria-expanded="true">Lights</button>
+              <label><input type="checkbox" id="show-lights" checked /> Show</label>
+              <button type="button" id="signoff-lights" class="signoff" data-category="lights">Sign off lights</button>
+            </header>
+            <ul class="items"></ul>
+          </section>
+        </nav>
+      </aside>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

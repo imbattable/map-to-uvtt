@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review and sign-off UI prototype</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 14px/1.45 "Segoe UI", sans-serif;
+      background: #11151b;
+      color: #e6e9ef;
+      --panel: #1b222c;
+      --panel-raised: #242e3a;
+      --line: #394554;
+      --muted: #9aa8b8;
+      --accent: #73c7b5;
+      --warn: #f0c66b;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 760px; min-height: 100vh; }
+    button, input, select { font: inherit; }
+    button, select, input {
+      color: inherit;
+      background: #202936;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 7px 10px;
+    }
+    button { cursor: pointer; }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: .42; cursor: not-allowed; }
+    button.primary { color: #10211e; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+    button.selected { border-color: var(--accent); color: var(--accent); }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 17px; }
+    h2 { font-size: 15px; }
+    h3 { font-size: 13px; }
+    small, .muted { color: var(--muted); }
+    .eyebrow { color: var(--muted); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+    .app-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: #171d25; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #536a75; border-radius: 8px; color: var(--accent); font-weight: 800; }
+    .header-meta { display: flex; align-items: center; gap: 18px; }
+    .header-meta strong { color: var(--accent); }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
+    .section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .stack { display: grid; gap: 14px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row.spread { justify-content: space-between; }
+    .category-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; }
+    .category-name { display: flex; align-items: center; gap: 9px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: var(--accent); }
+    .dot.portals { background: #f0bc62; }
+    .dot.lights { background: #9ca9ff; }
+    .category-list { display: grid; gap: 7px; }
+    .category-row .count { color: var(--muted); font-size: 12px; }
+    .check { color: var(--accent); font-weight: 700; }
+    .grid-form { display: grid; grid-template-columns: 1fr 90px; gap: 8px; align-items: center; }
+    .grid-form label { color: var(--muted); }
+    .grid-form input { width: 100%; }
+    .hint { padding: 9px 10px; border-left: 2px solid var(--warn); background: #302a1c; color: #f2d89b; font-size: 12px; }
+    .canvas-wrap { position: relative; overflow: hidden; min-height: 460px; display: grid; place-items: center; padding: 20px; background: #10151b; }
+    .map-canvas { width: min(100%, 760px); aspect-ratio: 720 / 450; position: relative; background: #252a2d; border: 1px solid #59616a; box-shadow: 0 16px 40px #0008; }
+    .map-canvas svg { width: 100%; height: 100%; display: block; }
+    .map-grid { opacity: .22; }
+    .map-feature { cursor: pointer; vector-effect: non-scaling-stroke; }
+    .map-wall { stroke: #f06e69; stroke-width: 6; stroke-linecap: round; }
+    .map-wall.selected { stroke: #fff; stroke-width: 8; }
+    .map-portal { stroke: #f0bc62; stroke-width: 9; stroke-linecap: round; }
+    .map-light { fill: #9ca9ff45; stroke: #c2caff; stroke-width: 2; }
+    .map-label { fill: #e6e9ef; font: 11px "Segoe UI", sans-serif; }
+    .canvas-toolbar { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; padding: 6px; background: #171d25eF; border: 1px solid var(--line); border-radius: 8px; }
+    .canvas-toolbar button { padding: 5px 8px; font-size: 12px; }
+    .canvas-caption { position: absolute; bottom: 12px; left: 12px; padding: 5px 8px; background: #171d25eF; border-radius: 5px; color: var(--muted); font-size: 11px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .status-line { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+    .status-line.ready { color: var(--accent); }
+    .a-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100vh - 59px); }
+    .a-sidebar { padding: 17px; border-right: 1px solid var(--line); background: #171d25; }
+    .a-main { padding: 18px; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
+    .a-canvas { min-height: 0; }
+    .b-layout { display: grid; grid-template-columns: 230px minmax(420px, 1fr) 260px; gap: 12px; padding: 16px; height: calc(100vh - 59px); }
+    .b-queue, .b-inspector { padding: 15px; overflow: auto; }
+    .b-center { min-width: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; }
+    .b-gridbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; }
+    .b-gridbar .row { gap: 7px; }
+    .b-gridbar input { width: 68px; }
+    .b-canvas { min-height: 0; padding: 12px; }
+    .b-status { padding: 10px 13px; }
+    .queue-item { padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #202936; text-align: left; }
+    .queue-item.active { border-color: var(--accent); box-shadow: inset 3px 0 var(--accent); }
+    .queue-item .row { justify-content: space-between; }
+    .queue-item p { margin-top: 6px; font-size: 12px; color: var(--muted); }
+    .inspector-box { padding: 12px; background: #202936; border-radius: 8px; }
+    .c-header { padding: 14px 20px; border-bottom: 1px solid var(--line); background: #171d25; }
+    .stepper { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; }
+    .step { display: flex; align-items: center; gap: 7px; color: var(--muted); }
+    .step.active { color: var(--accent); }
+    .step.done { color: #a7d8cd; }
+    .step-number { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; font-size: 11px; }
+    .step-divider { width: 38px; height: 1px; background: var(--line); }
+    .c-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; padding: 18px; height: calc(100vh - 112px); }
+    .c-workspace { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; min-width: 0; }
+    .c-step-title { display: flex; align-items: center; justify-content: space-between; }
+    .c-canvas { min-height: 0; }
+    .c-guide { padding: 18px; display: flex; flex-direction: column; gap: 15px; }
+    .guide-number { color: var(--accent); font-size: 12px; text-transform: uppercase; letter-spacing: .1em; }
+    .guide-list { margin: 0; padding-left: 20px; color: var(--muted); display: grid; gap: 8px; }
+    .guide-footer { margin-top: auto; display: grid; gap: 9px; }
+    .prototype-switcher { position: fixed; z-index: 20; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 7px 10px; background: #e7f2ef; color: #182622; border: 1px solid #81a99f; border-radius: 999px; box-shadow: 0 8px 26px #0008; font-size: 12px; }
+    .prototype-switcher button { background: #fff; color: #182622; border-color: #b6c8c3; border-radius: 50%; width: 28px; height: 28px; padding: 0; }
+    .prototype-switcher strong { min-width: 152px; text-align: center; }
+    .prototype-note { color: #afc1ce; font-size: 11px; }
+    @media (max-width: 1000px) {
+      .b-layout { grid-template-columns: 190px minmax(360px, 1fr); }
+      .b-inspector { display: none; }
+      .c-layout { grid-template-columns: minmax(0, 1fr) 280px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script>
+    // Three review-and-sign-off layouts, switchable via ?variant=A, ?variant=B, or ?variant=C.
+    const variants = {
+      A: "Canvas first",
+      B: "Review queue",
+      C: "Guided sign-off"
+    };
+    const categories = ["walls", "portals", "lights"];
+    const state = {
+      category: "walls",
+      gridType: "square",
+      pixelsPerGrid: 70,
+      signed: { walls: false, portals: false, lights: false },
+      walls: [
+        { id: "w1", x1: 170, y1: 110, x2: 550, y2: 110 },
+        { id: "w2", x1: 550, y1: 110, x2: 550, y2: 330 },
+        { id: "w3", x1: 170, y1: 330, x2: 550, y2: 330 },
+        { id: "w4", x1: 170, y1: 110, x2: 170, y2: 330 },
+        { id: "w5", x1: 170, y1: 220, x2: 315, y2: 220 }
+      ],
+      portals: [{ id: "p1", x1: 315, y1: 220, x2: 385, y2: 220, type: "door" }],
+      lights: [{ id: "l1", x: 470, y: 170 }, { id: "l2", x: 245, y: 275 }],
+      selectedWall: "w1",
+      notice: "Draft loaded. Select a feature category to review."
+    };
+
+    const params = new URLSearchParams(location.search);
+    let variant = variants[params.get("variant")] ? params.get("variant") : "A";
+    let placementMode = null;
+
+    function titleCase(value) {
+      return value[0].toUpperCase() + value.slice(1);
+    }
+
+    function counts() {
+      return {
+        walls: state.walls.length,
+        portals: state.portals.length,
+        lights: state.lights.length
+      };
+    }
+
+    function signedCount() {
+      return categories.filter(category => state.signed[category]).length;
+    }
+
+    function statusText() {
+      return `${signedCount()} of 3 categories signed off`;
+    }
+
+    function categoryRows(queue = false) {
+      return categories.map(category => {
+        const active = state.category === category;
+        const count = counts()[category];
+        const signed = state.signed[category];
+        if (queue) {
+          return `<button class="queue-item ${active ? "active" : ""}" data-category="${category}">
+            <span class="row"><strong><span class="dot ${category}"></span> ${titleCase(category)}</strong><span>${signed ? "Signed" : "Review"}</span></span>
+            <p>${count} ${category === "walls" ? "segments" : category} in this draft</p>
+          </button>`;
+        }
+        return `<button class="category-row ${active ? "selected" : ""}" data-category="${category}">
+          <span class="category-name"><span class="dot ${category}"></span><strong>${titleCase(category)}</strong></span>
+          <span class="row"><span class="count">${count}</span>${signed ? '<span class="check">OK</span>' : ""}</span>
+        </button>`;
+      }).join("");
+    }
+
+    function gridControls() {
+      return `<div class="grid-form">
+        <label for="grid-type">Grid type</label>
+        <select id="grid-type">
+          <option value="square" ${state.gridType === "square" ? "selected" : ""}>Square</option>
+          <option value="hex" ${state.gridType === "hex" ? "selected" : ""}>Hex</option>
+        </select>
+        <label for="ppg">Pixels / grid</label>
+        <input id="ppg" type="number" min="1" value="${state.pixelsPerGrid}">
+      </div>
+      ${state.gridType === "hex" ? '<p class="hint">UVTT stores a square grid. Set the hex type in your VTT after import.</p>' : ""}`;
+    }
+
+    function signoffPanel(compact = false) {
+      return `<div class="stack">
+        <div class="status-line ${signedCount() === 3 ? "ready" : ""}"><span class="dot"></span>${statusText()}</div>
+        <p class="muted">${state.notice}</p>
+        <button class="primary" data-action="signoff" ${state.signed[state.category] ? "disabled" : ""}>Sign off ${titleCase(state.category)}</button>
+        <button data-action="export" ${signedCount() !== 3 ? "disabled" : ""}>Export UVTT</button>
+        ${compact ? '<small>Editing a signed category reopens its sign-off.</small>' : ""}
+      </div>`;
+    }
+
+    function mapSvg() {
+      const verticals = Array.from({ length: 11 }, (_, i) => 70 + i * 58);
+      const horizontals = Array.from({ length: 7 }, (_, i) => 45 + i * 60);
+      const grid = [
+        ...verticals.map(x => `<line x1="${x}" y1="0" x2="${x}" y2="450"/>`),
+        ...horizontals.map(y => `<line x1="0" y1="${y}" x2="720" y2="${y}"/>`)
+      ].join("");
+      const wallSvg = state.walls.map(wall => `<line class="map-feature map-wall ${wall.id === state.selectedWall ? "selected" : ""}" data-wall="${wall.id}" x1="${wall.x1}" y1="${wall.y1}" x2="${wall.x2}" y2="${wall.y2}"/>`).join("");
+      const portalSvg = state.portals.map(portal => `<line class="map-feature map-portal" data-portal="${portal.id}" x1="${portal.x1}" y1="${portal.y1}" x2="${portal.x2}" y2="${portal.y2}"/><text class="map-label" x="${portal.x1 + 4}" y="${portal.y1 - 9}">${portal.type}</text>`).join("");
+      const lightSvg = state.lights.map(light => `<g class="map-feature" data-light="${light.id}"><circle class="map-light" cx="${light.x}" cy="${light.y}" r="55"/><circle cx="${light.x}" cy="${light.y}" r="7" fill="#e1e5ff"/><text class="map-label" x="${light.x + 10}" y="${light.y - 10}">Light</text></g>`).join("");
+      return `<svg viewBox="0 0 720 450" role="img" aria-label="Sample battlemat with draft walls, portal, and lights">
+        <defs>
+          <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#4a4941"/><stop offset="1" stop-color="#302f2b"/></linearGradient>
+          <pattern id="floor" width="72" height="60" patternUnits="userSpaceOnUse"><rect width="72" height="60" fill="url(#stone)"/><path d="M0 0H72M0 30H72M36 0V30M18 30V60M58 30V60" stroke="#68675a" stroke-width="2" opacity=".55"/></pattern>
+        </defs>
+        <rect width="720" height="450" fill="#20241f"/>
+        <path d="M170 110H550V330H170Z" fill="url(#floor)" stroke="#858477" stroke-width="14"/>
+        <path d="M315 220H385" stroke="#20241f" stroke-width="18"/>
+        <rect x="235" y="145" width="62" height="34" rx="4" fill="#625b46" opacity=".9"/>
+        <rect x="420" y="260" width="72" height="32" rx="4" fill="#595b4e" opacity=".9"/>
+        <path d="M202 135l25 12-17 18-22-12zM480 145l22 10-10 18-26-9z" fill="#777263"/>
+        <g class="map-grid" stroke="#d7ddc6" stroke-width="1">${grid}</g>
+        <g>${wallSvg}${portalSvg}${lightSvg}</g>
+      </svg>`;
+    }
+
+    function canvas(extraClass = "") {
+      const caption = placementMode
+        ? `Click the map to place a ${placementMode === "lights" ? "light" : placementMode === "walls" ? "wall" : "portal"}`
+        : `Sample dungeon / ${state.pixelsPerGrid} px per grid`;
+      return `<div class="panel canvas-wrap ${extraClass}">
+        <div class="map-canvas" id="map-canvas">
+          ${mapSvg()}
+          <div class="canvas-toolbar">
+            <button data-action="tool-select" class="${state.category === "walls" ? "selected" : ""}">Select</button>
+            <button data-action="add-feature">+ Add ${state.category === "lights" ? "light" : state.category === "walls" ? "wall" : "portal"}</button>
+          </div>
+          <div class="canvas-caption">${caption}</div>
+        </div>
+      </div>`;
+    }
+
+    function wallTools() {
+      if (state.category !== "walls") return "";
+      return `<div class="actions">
+        <button data-action="move-wall">Move selected wall</button>
+        <button data-action="split-wall">Split wall</button>
+        <button data-action="delete-wall">Delete wall</button>
+      </div>`;
+    }
+
+    function inspector() {
+      if (state.category === "walls") {
+        return `<div class="inspector-box stack">
+          <div><span class="eyebrow">Selected feature</span><h3>Wall segment ${state.selectedWall ?? "none"}</h3></div>
+          <p class="muted">Walls block movement and line of sight. Choose a segment on the canvas, then move, split, or delete it.</p>
+          ${wallTools()}
+        </div>`;
+      }
+      if (state.category === "portals") {
+        const portal = state.portals[0];
+        return `<div class="inspector-box stack">
+          <div><span class="eyebrow">Selected feature</span><h3>${portal ? titleCase(portal.type) : "No portal selected"}</h3></div>
+          <p class="muted">A portal is a door or window placed in a wall.</p>
+          <button data-action="toggle-portal" ${portal ? "" : "disabled"}>Change to ${portal?.type === "door" ? "window" : "door"}</button>
+        </div>`;
+      }
+      return `<div class="inspector-box stack">
+        <div><span class="eyebrow">Selected feature</span><h3>${state.lights.length} point lights</h3></div>
+        <p class="muted">Click Add light, then place the light source on the battlemat.</p>
+        <button data-action="add-feature">+ Place light</button>
+      </div>`;
+    }
+
+    function variantA() {
+      return `<header class="app-header">
+        <div class="brand"><div class="brand-mark">UV</div><div><h1>Review draft</h1><span class="prototype-note">The Weeping Crypt / local prototype</span></div></div>
+        <div class="header-meta"><span>${statusText()}</span><button data-action="export" ${signedCount() !== 3 ? "disabled" : ""}>Export UVTT</button></div>
+      </header>
+      <div class="a-layout">
+        <aside class="a-sidebar stack">
+          <section><div class="section-title"><h2>Feature categories</h2><span class="eyebrow">Review</span></div><div class="category-list">${categoryRows()}</div></section>
+          <section class="stack"><div><div class="section-title"><h2>Confirm grid</h2></div>${gridControls()}</div></section>
+          <section class="stack"><div class="section-title"><h2>${titleCase(state.category)} tools</h2></div>${wallTools()}${state.category === "portals" ? '<button data-action="toggle-portal">Toggle door / window</button>' : ""}</section>
+          <section class="stack"><div class="section-title"><h2>Sign-off</h2></div>${signoffPanel(true)}</section>
+        </aside>
+        <section class="a-main">
+          <div class="row spread"><div><h2>Canvas review</h2><span class="muted">Select an overlay to inspect it.</span></div><span class="eyebrow">Draft overlay</span></div>
+          ${canvas("a-canvas")}
+        </section>
+      </div>`;
+    }
+
+    function variantB() {
+      return `<header class="app-header">
+        <div class="brand"><div class="brand-mark">UV</div><div><h1>Draft review queue</h1><span class="prototype-note">One category at a time; the map stays central.</span></div></div>
+        <div class="header-meta"><span>${statusText()}</span><button data-action="export" ${signedCount() !== 3 ? "disabled" : ""}>Export UVTT</button></div>
+      </header>
+      <div class="b-layout">
+        <aside class="panel b-queue stack">
+          <div><span class="eyebrow">Review queue</span><h2>Sign off each layer</h2></div>
+          <div class="stack">${categoryRows(true)}</div>
+          <div class="status-line ${signedCount() === 3 ? "ready" : ""}">${statusText()}</div>
+          <p class="muted">Edits to a signed category reopen it for review.</p>
+        </aside>
+        <section class="b-center">
+          <div class="panel b-gridbar">
+            <div class="row"><strong>Grid</strong>${gridControls()}</div>
+            <span class="eyebrow">${titleCase(state.category)} layer</span>
+          </div>
+          ${canvas("b-canvas")}
+          <div class="panel b-status row spread">
+            <span class="muted">${state.notice}</span>
+            <button class="primary" data-action="signoff" ${state.signed[state.category] ? "disabled" : ""}>Sign off ${titleCase(state.category)}</button>
+          </div>
+        </section>
+        <aside class="panel b-inspector stack">
+          <div><span class="eyebrow">Inspector</span><h2>${titleCase(state.category)}</h2></div>
+          ${inspector()}
+          <div class="stack"><span class="eyebrow">UVTT export</span><p class="muted">Available after all three categories are signed off.</p><button data-action="export" ${signedCount() !== 3 ? "disabled" : ""}>Export UVTT</button></div>
+        </aside>
+      </div>`;
+    }
+
+    function currentStep() {
+      const index = categories.indexOf(state.category);
+      return index < 0 ? 0 : index + 1;
+    }
+
+    function variantC() {
+      const step = currentStep();
+      const categoryName = titleCase(state.category);
+      return `<header class="c-header">
+        <div class="row spread"><div class="brand"><div class="brand-mark">UV</div><div><h1>Review your draft</h1><span class="prototype-note">A short guided sign-off before export</span></div></div>
+          <button data-action="export" ${signedCount() !== 3 ? "disabled" : ""}>Export UVTT</button>
+        </div>
+        <nav class="stepper">
+          ${categories.map((category, i) => `<div class="step ${state.category === category ? "active" : ""} ${state.signed[category] ? "done" : ""}"><span class="step-number">${state.signed[category] ? "OK" : i + 1}</span><span>${titleCase(category)}</span></div>${i < 2 ? '<span class="step-divider"></span>' : ""}`).join("")}
+        </nav>
+      </header>
+      <div class="c-layout">
+        <section class="c-workspace">
+          <div class="c-step-title"><div><span class="eyebrow">Step ${step} of 3</span><h2>${categoryName}: check the overlay</h2></div><span class="muted">${counts()[state.category]} detected</span></div>
+          ${canvas("c-canvas")}
+        </section>
+        <aside class="panel c-guide">
+          <div><span class="guide-number">Review guide</span><h2>${categoryName}</h2></div>
+          ${state.category === "walls" ? `<ol class="guide-list"><li>Confirm wall lines follow solid barriers.</li><li>Split a line at an opening or remove a false wall.</li><li>Move a segment that is slightly off.</li></ol>${wallTools()}` : state.category === "portals" ? `<ol class="guide-list"><li>Check each opening sits in a wall.</li><li>Set its type to door or window.</li></ol><button data-action="toggle-portal">Toggle door / window</button>` : `<ol class="guide-list"><li>Place a point light on each visible source.</li><li>Check the glow covers the nearby area.</li></ol><button data-action="add-feature">+ Place light</button>`}
+          <div><h3>Grid confirmation</h3>${gridControls()}</div>
+          <div class="guide-footer">${signoffPanel(true)}<div class="status-line">${statusText()}</div></div>
+        </aside>
+      </div>`;
+    }
+
+    function switcher() {
+      const keys = Object.keys(variants);
+      const index = keys.indexOf(variant);
+      return `<nav class="prototype-switcher" aria-label="Prototype variant switcher">
+        <button data-action="previous" aria-label="Previous variant">&lt;</button>
+        <strong>${variant} (${variants[variant]})</strong>
+        <button data-action="next" aria-label="Next variant">&gt;</button>
+      </nav>`;
+    }
+
+    function render() {
+      const view = variant === "A" ? variantA() : variant === "B" ? variantB() : variantC();
+      document.querySelector("#app").innerHTML = `${view}${switcher()}`;
+      bindEvents();
+    }
+
+    function chooseVariant(next) {
+      variant = next;
+      const url = new URL(location.href);
+      url.searchParams.set("variant", variant);
+      history.replaceState({}, "", url);
+      render();
+    }
+
+    function markEdited(category, message) {
+      state.signed[category] = false;
+      state.notice = message;
+    }
+
+    function bindEvents() {
+      document.querySelectorAll("[data-category]").forEach(button => button.addEventListener("click", () => {
+        placementMode = null;
+        state.category = button.dataset.category;
+        state.notice = `${titleCase(state.category)} selected for review.`;
+        render();
+      }));
+      document.querySelectorAll("[data-wall]").forEach(line => line.addEventListener("click", () => {
+        if (placementMode) return;
+        state.selectedWall = line.dataset.wall;
+        state.category = "walls";
+        render();
+      }));
+      document.querySelectorAll("[data-action]").forEach(button => button.addEventListener("click", event => {
+        const action = event.currentTarget.dataset.action;
+        if (action === "previous" || action === "next") {
+          const keys = Object.keys(variants);
+          const offset = action === "next" ? 1 : -1;
+          chooseVariant(keys[(keys.indexOf(variant) + offset + keys.length) % keys.length]);
+          return;
+        }
+        if (action === "signoff") {
+          state.signed[state.category] = true;
+          state.notice = `${titleCase(state.category)} signed off.`;
+          const next = categories.find(category => !state.signed[category]);
+          if (variant === "C" && next) state.category = next;
+          render();
+          return;
+        }
+        if (action === "export") {
+          if (signedCount() === 3) alert("Prototype only: UVTT export would start here.");
+          return;
+        }
+        if (action === "move-wall" && state.selectedWall) {
+          const wall = state.walls.find(item => item.id === state.selectedWall);
+          wall.x1 += 12; wall.x2 += 12;
+          markEdited("walls", "Wall moved. Walls need sign-off again.");
+        }
+        if (action === "split-wall" && state.selectedWall) {
+          const index = state.walls.findIndex(item => item.id === state.selectedWall);
+          const wall = state.walls[index];
+          const midX = (wall.x1 + wall.x2) / 2;
+          const midY = (wall.y1 + wall.y2) / 2;
+          const secondId = `w${Date.now()}`;
+          state.walls.splice(index, 1,
+            { ...wall, x2: midX, y2: midY },
+            { id: secondId, x1: midX, y1: midY, x2: wall.x2, y2: wall.y2 });
+          state.selectedWall = secondId;
+          markEdited("walls", "Wall split into two segments. Walls need sign-off again.");
+        }
+        if (action === "delete-wall" && state.selectedWall) {
+          state.walls = state.walls.filter(wall => wall.id !== state.selectedWall);
+          state.selectedWall = state.walls[0]?.id ?? null;
+          markEdited("walls", "Wall deleted. Walls need sign-off again.");
+        }
+        if (action === "toggle-portal" && state.portals.length) {
+          state.portals[0].type = state.portals[0].type === "door" ? "window" : "door";
+          state.category = "portals";
+          markEdited("portals", "Portal type changed. Portals need sign-off again.");
+        }
+        if (action === "add-feature") {
+          placementMode = state.category;
+          state.notice = `Click the map to place a ${state.category === "lights" ? "light" : state.category === "walls" ? "wall" : "portal"}.`;
+          render();
+          return;
+        }
+        if (action === "tool-select") {
+          state.notice = "Select a feature on the overlay to inspect it.";
+        }
+        render();
+      }));
+      document.querySelector("#map-canvas")?.addEventListener("click", event => {
+        if (!placementMode || event.target.closest(".canvas-toolbar, .canvas-caption, .map-feature")) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        const x = Math.round((event.clientX - bounds.left) / bounds.width * 720);
+        const y = Math.round((event.clientY - bounds.top) / bounds.height * 450);
+        if (placementMode === "walls") {
+          const id = `w${Date.now()}`;
+          state.walls.push({ id, x1: x - 35, y1: y, x2: x + 35, y2: y });
+          state.selectedWall = id;
+          markEdited("walls", "Wall added to the draft. Walls need sign-off again.");
+        } else if (placementMode === "portals") {
+          state.portals.push({ id: `p${Date.now()}`, x1: x - 30, y1: y, x2: x + 30, y2: y, type: "door" });
+          markEdited("portals", "Door added to the draft. Portals need sign-off again.");
+        } else {
+          state.lights.push({ id: `l${Date.now()}`, x, y });
+          markEdited("lights", "Light placed. Lights need sign-off again.");
+        }
+        placementMode = null;
+        render();
+      });
+      document.querySelector("#grid-type")?.addEventListener("change", event => {
+        state.gridType = event.target.value;
+        state.notice = state.gridType === "hex" ? "Hex maps need the hex type set in the VTT after import." : "Square grid selected.";
+        render();
+      });
+      document.querySelector("#ppg")?.addEventListener("change", event => {
+        state.pixelsPerGrid = Math.max(1, Number(event.target.value) || 70);
+        state.notice = `Grid confirmed at ${state.pixelsPerGrid} pixels per grid.`;
+        render();
+      });
+    }
+
+    window.addEventListener("keydown", event => {
+      if (event.target.matches("input, textarea, select, [contenteditable='true']")) return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        document.querySelector('[data-action="previous"]')?.click();
+      }
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        document.querySelector('[data-action="next"]')?.click();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>

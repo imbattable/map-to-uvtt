@@ -1,0 +1,7 @@
+#!/bin/sh
+# Runs the repo's checks before every commit and merge commit.
+# Enable once per clone: git config core.hooksPath .githooks
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*) exec pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/check.ps1 ;;
+  *) exec scripts/check.sh ;;
+esac

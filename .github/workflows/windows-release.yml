@@ -1,0 +1,37 @@
+name: Windows release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.14'
+      - name: Check tag against package version
+        run: |
+          $version = uv run --locked python -c "from importlib.metadata import version; print(version('enrich-uvtt'))"
+          if ($LASTEXITCODE -ne 0 -or $env:GITHUB_REF_NAME -cne "v$version") {
+            throw "Tag must match v$version"
+          }
+      - name: Build portable ZIP
+        env:
+          UV_PROJECT_ENVIRONMENT: build\.venv
+        run: uv run --locked --no-dev --group package scripts\package_windows.py
+      - run: uv run --locked playwright install chromium
+      - name: Test extracted executable
+        env:
+          ENRICH_UVTT_ZIP: dist\enrich-uvtt-windows-x64.zip
+        run: uv run --locked pytest tests\test_e2e.py -k portable_zip
+      - name: Create draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME dist\enrich-uvtt-windows-x64.zip --draft --verify-tag --title "enrich-uvtt $env:GITHUB_REF_NAME" --notes-file docs\windows-release.txt

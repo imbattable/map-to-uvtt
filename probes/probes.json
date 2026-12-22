@@ -1,0 +1,642 @@
+{
+  "version": 1,
+  "probes": [
+    {
+      "id": "01-enclosure-nw-room",
+      "case": "01-weeping-crypt",
+      "kind": "enclosure",
+      "from": [7.5, 5.0],
+      "to": [0.5, 5.0],
+      "expected": "sealed",
+      "portals": "closed",
+      "note": "NW dungeon chamber must stay enclosed against the outer void with doors closed."
+    },
+    {
+      "id": "01-enclosure-sw-lower-room",
+      "case": "01-weeping-crypt",
+      "kind": "enclosure",
+      "from": [5.5, 34.0],
+      "to": [1.0, 34.5],
+      "expected": "sealed",
+      "portals": "closed",
+      "note": "SW lower chamber must stay sealed against the outer void with doors closed."
+    },
+    {
+      "id": "01-passage-nw-to-ne-mid",
+      "case": "01-weeping-crypt",
+      "kind": "enclosure",
+      "from": [10.0, 6.0],
+      "to": [17.0, 6.0],
+      "expected": "reachable",
+      "portals": "closed",
+      "note": "Open two-grid corridor between the NW and NE-mid rooms has no door."
+    },
+    {
+      "id": "01-sight-sw-west-wall-blocked",
+      "case": "01-weeping-crypt",
+      "kind": "sight",
+      "from": [5.5, 34.4],
+      "to": [1.0, 34.4],
+      "expected": "blocked",
+      "portals": "closed",
+      "note": "SW lower room west wall blocks sight into the exterior void."
+    },
+    {
+      "id": "01-sight-nw-interior-clear",
+      "case": "01-weeping-crypt",
+      "kind": "sight",
+      "from": [4.0, 5.0],
+      "to": [11.0, 5.0],
+      "expected": "clear",
+      "portals": "closed",
+      "note": "Sight across the interior of the NW chamber is unobstructed."
+    },
+    {
+      "id": "01-portal-ne-connector-west",
+      "case": "01-weeping-crypt",
+      "kind": "portal",
+      "from": [19.0, 5.5],
+      "to": [20.0, 5.5],
+      "expected": "operable",
+      "note": "West door in the NE connector must connect cleanly to both corridor walls and toggle."
+    },
+    {
+      "id": "01-portal-west-connector-north",
+      "case": "01-weeping-crypt",
+      "kind": "portal",
+      "from": [6.5, 19.0],
+      "to": [6.5, 20.0],
+      "expected": "operable",
+      "note": "North door in the west connector must connect to adjoining walls without connector gaps."
+    },
+    {
+      "id": "01-portal-sw-connector-north",
+      "case": "01-weeping-crypt",
+      "kind": "portal",
+      "from": [5.5, 26.0],
+      "to": [5.5, 27.0],
+      "expected": "operable",
+      "note": "North door in the SW connector must connect to both walls and block when closed."
+    },
+    {
+      "id": "01-portal-sw-connector-south",
+      "case": "01-weeping-crypt",
+      "kind": "portal",
+      "from": [5.5, 29.0],
+      "to": [5.5, 30.0],
+      "expected": "operable",
+      "note": "South door in the SW connector must connect to both walls without leaving connector gaps."
+    },
+    {
+      "id": "01-visibility-sw-lower",
+      "case": "01-weeping-crypt",
+      "kind": "visibility",
+      "viewpoint": [5.5, 34.0],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "sw-west-inner-edge",
+          "from": [3.2, 31.0],
+          "to": [3.5, 37.0]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [
+        [1.5, 34.0],
+        [1.5, 34.5]
+      ],
+      "note": "SW lower room viewpoint reveals the inner west wall edge without leaking past the wall."
+    },
+    {
+      "id": "02-enclosure-main-hall",
+      "case": "02-sixth-facet",
+      "kind": "enclosure",
+      "from": [12.5, 5.0],
+      "to": [12.5, 0.3],
+      "expected": "sealed",
+      "portals": "closed",
+      "note": "Main hall must stay sealed against the exterior when portals are closed."
+    },
+    {
+      "id": "02-enclosure-nw-room",
+      "case": "02-sixth-facet",
+      "kind": "enclosure",
+      "from": [3.5, 3.5],
+      "to": [12.5, 5.0],
+      "expected": "sealed",
+      "portals": "closed",
+      "note": "NW room must remain separated from the main hall when interior doors are closed."
+    },
+    {
+      "id": "02-sight-interior-divider-blocked",
+      "case": "02-sixth-facet",
+      "kind": "sight",
+      "from": [3.5, 10.0],
+      "to": [9.0, 10.0],
+      "expected": "blocked",
+      "portals": "closed",
+      "note": "Interior wall at x=6 blocks sight between the SW and south-center rooms."
+    },
+    {
+      "id": "02-sight-main-hall-clear",
+      "case": "02-sixth-facet",
+      "kind": "sight",
+      "from": [8.0, 5.0],
+      "to": [17.0, 5.0],
+      "expected": "clear",
+      "portals": "closed",
+      "note": "Main north hall interior sightline is unobstructed."
+    },
+    {
+      "id": "02-portal-nw-door",
+      "case": "02-sixth-facet",
+      "kind": "portal",
+      "from": [5.5, 3.5],
+      "to": [6.5, 3.5],
+      "expected": "operable",
+      "note": "Interior door between the NW room and main hall."
+    },
+    {
+      "id": "02-portal-sw-interior-door",
+      "case": "02-sixth-facet",
+      "kind": "portal",
+      "from": [5.5, 7.5],
+      "to": [6.5, 7.5],
+      "expected": "operable",
+      "note": "Interior door between the SW room and main hall."
+    },
+    {
+      "id": "02-portal-south-main-door",
+      "case": "02-sixth-facet",
+      "kind": "portal",
+      "from": [2.5, 13.5],
+      "to": [2.5, 14.5],
+      "expected": "operable",
+      "note": "South exterior entrance door."
+    },
+    {
+      "id": "02-portal-center-door",
+      "case": "02-sixth-facet",
+      "kind": "portal",
+      "from": [8.5, 8.5],
+      "to": [8.5, 9.5],
+      "expected": "operable",
+      "note": "Interior door between the main hall and south-center room."
+    },
+    {
+      "id": "02-portal-se-door",
+      "case": "02-sixth-facet",
+      "kind": "portal",
+      "from": [11.5, 11.5],
+      "to": [12.5, 11.5],
+      "expected": "operable",
+      "note": "Interior door between the south-center and SE rooms."
+    },
+    {
+      "id": "02-portal-south-window",
+      "case": "02-sixth-facet",
+      "kind": "portal",
+      "from": [4.5, 13.5],
+      "to": [4.5, 14.5],
+      "expected": "operable",
+      "note": "South exterior window."
+    },
+    {
+      "id": "02-visibility-main-hall",
+      "case": "02-sixth-facet",
+      "kind": "visibility",
+      "viewpoint": [12.5, 5.0],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "main-hall-north-edge",
+          "from": [7.0, 1.3],
+          "to": [18.0, 1.6]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [
+        [12.5, 0.3],
+        [3.5, 3.5]
+      ],
+      "note": "Main hall viewpoint reveals the north interior edge while hiding the exterior and NW room."
+    },
+    {
+      "id": "03-enclosure-cave-to-exterior",
+      "case": "03-hollow-deeps",
+      "kind": "enclosure",
+      "from": [15.0, 25.0],
+      "to": [0.5, 0.5],
+      "expected": "sealed",
+      "portals": "closed",
+      "note": "Cavern perimeter must remain sealed against the surrounding rock."
+    },
+    {
+      "id": "03-enclosure-north-to-south-cave",
+      "case": "03-hollow-deeps",
+      "kind": "enclosure",
+      "from": [15.0, 5.0],
+      "to": [15.0, 25.0],
+      "expected": "reachable",
+      "portals": "closed",
+      "note": "Walkable cave passage connects the north and south chambers around the central pillar."
+    },
+    {
+      "id": "03-sight-pillar-blocked",
+      "case": "03-hollow-deeps",
+      "kind": "sight",
+      "from": [15.0, 5.0],
+      "to": [17.0, 15.0],
+      "expected": "blocked",
+      "portals": "closed",
+      "note": "Central rock pillar blocks sight into its solid interior."
+    },
+    {
+      "id": "03-sight-south-chamber-clear",
+      "case": "03-hollow-deeps",
+      "kind": "sight",
+      "from": [12.0, 25.0],
+      "to": [18.0, 25.0],
+      "expected": "clear",
+      "portals": "closed",
+      "note": "Open south cavern floor is unobstructed."
+    },
+    {
+      "id": "03-visibility-south-chamber",
+      "case": "03-hollow-deeps",
+      "kind": "visibility",
+      "viewpoint": [15.0, 25.0],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "pillar-south-ledge",
+          "from": [15.5, 16.05],
+          "to": [17.3, 16.45]
+        },
+        {
+          "name": "pillar-se-lobe-edge",
+          "from": [21.3, 20.05],
+          "to": [22.7, 20.45]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [
+        [17.0, 15.0],
+        [0.5, 25.0]
+      ],
+      "note": "South cavern viewpoint sees the painted southern rock edges of the central pillar (y=16.05..16.45 and SE lobe y=20.05..20.45) without seeing inside the pillar or outer rock."
+    },
+    {
+      "id": "04-enclosure-tower-to-exterior",
+      "case": "04-lake-tower",
+      "kind": "enclosure",
+      "from": [18.0, 15.0],
+      "to": [27.0, 15.0],
+      "expected": "sealed",
+      "portals": "closed",
+      "note": "Circular tower outer wall must stay sealed when all five portals are closed."
+    },
+    {
+      "id": "04-enclosure-divider-west-to-east",
+      "case": "04-lake-tower",
+      "kind": "enclosure",
+      "from": [12.0, 15.0],
+      "to": [18.0, 15.0],
+      "expected": "sealed",
+      "portals": "closed",
+      "note": "Interior divider at x=14 must seal the west and east rooms when the divider door is closed."
+    },
+    {
+      "id": "04-sight-divider-blocked",
+      "case": "04-lake-tower",
+      "kind": "sight",
+      "from": [12.0, 15.0],
+      "to": [18.0, 15.0],
+      "expected": "blocked",
+      "portals": "closed",
+      "note": "Interior divider wall blocks sight between the west and east rooms."
+    },
+    {
+      "id": "04-portal-divider-door",
+      "case": "04-lake-tower",
+      "kind": "portal",
+      "from": [13.2, 18.5],
+      "to": [14.8, 18.5],
+      "expected": "operable",
+      "note": "Interior divider door connecting the west and east rooms."
+    },
+    {
+      "id": "04-portal-south-entrance",
+      "case": "04-lake-tower",
+      "kind": "portal",
+      "from": [16.0, 20.0],
+      "to": [16.0, 22.0],
+      "expected": "operable",
+      "note": "South main entrance door in the circular outer wall."
+    },
+    {
+      "id": "04-portal-nw-window",
+      "case": "04-lake-tower",
+      "kind": "portal",
+      "from": [11.7, 12.5],
+      "to": [9.9, 11.5],
+      "expected": "operable",
+      "note": "NW window in the circular outer wall."
+    },
+    {
+      "id": "04-portal-ne-window",
+      "case": "04-lake-tower",
+      "kind": "portal",
+      "from": [20.3, 12.5],
+      "to": [22.1, 11.5],
+      "expected": "operable",
+      "note": "NE window in the circular outer wall."
+    },
+    {
+      "id": "04-portal-se-window",
+      "case": "04-lake-tower",
+      "kind": "portal",
+      "from": [20.3, 17.5],
+      "to": [22.1, 18.5],
+      "expected": "operable",
+      "note": "SE window in the circular outer wall."
+    },
+    {
+      "id": "04-visibility-east-room",
+      "case": "04-lake-tower",
+      "kind": "visibility",
+      "viewpoint": [18.0, 15.0],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "divider-east-edge",
+          "from": [14.3, 11.0],
+          "to": [14.6, 17.5]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [
+        [12.0, 15.0],
+        [27.0, 15.0]
+      ],
+      "note": "East tower viewpoint reveals the divider face while keeping the west room and lake exterior hidden."
+    },
+    {
+      "id": "05-enclosure-center-to-exterior",
+      "case": "05-bone-crypt",
+      "kind": "enclosure",
+      "from": [13.0, 10.0],
+      "to": [13.0, 0.3],
+      "expected": "sealed",
+      "portals": "closed",
+      "note": "Bone Crypt perimeter must stay sealed against the exterior void."
+    },
+    {
+      "id": "05-passage-nw",
+      "case": "05-bone-crypt",
+      "kind": "enclosure",
+      "from": [3.0, 5.5],
+      "to": [9.0, 5.5],
+      "expected": "reachable",
+      "portals": "closed",
+      "note": "NW open passage connects the NW room and central hall with no portal."
+    },
+    {
+      "id": "05-passage-ne",
+      "case": "05-bone-crypt",
+      "kind": "enclosure",
+      "from": [17.0, 5.5],
+      "to": [23.0, 5.5],
+      "expected": "reachable",
+      "portals": "closed",
+      "note": "NE open passage connects the central hall and NE room with no portal."
+    },
+    {
+      "id": "05-passage-sw",
+      "case": "05-bone-crypt",
+      "kind": "enclosure",
+      "from": [3.0, 15.5],
+      "to": [9.0, 15.5],
+      "expected": "reachable",
+      "portals": "closed",
+      "note": "SW open passage connects the SW room and central hall with no portal."
+    },
+    {
+      "id": "05-passage-se",
+      "case": "05-bone-crypt",
+      "kind": "enclosure",
+      "from": [17.0, 15.5],
+      "to": [23.0, 15.5],
+      "expected": "reachable",
+      "portals": "closed",
+      "note": "SE open passage connects the central hall and SE room with no portal."
+    },
+    {
+      "id": "05-sight-passage-nw",
+      "case": "05-bone-crypt",
+      "kind": "sight",
+      "from": [3.0, 5.5],
+      "to": [9.0, 5.5],
+      "expected": "clear",
+      "portals": "closed",
+      "note": "Direct line of sight across the NW open passage must stay clear (cannot pass via an exterior detour)."
+    },
+    {
+      "id": "05-sight-passage-ne",
+      "case": "05-bone-crypt",
+      "kind": "sight",
+      "from": [17.0, 5.5],
+      "to": [23.0, 5.5],
+      "expected": "clear",
+      "portals": "closed",
+      "note": "Direct line of sight across the NE open passage must stay clear (cannot pass via an exterior detour)."
+    },
+    {
+      "id": "05-sight-passage-sw",
+      "case": "05-bone-crypt",
+      "kind": "sight",
+      "from": [3.0, 15.5],
+      "to": [9.0, 15.5],
+      "expected": "clear",
+      "portals": "closed",
+      "note": "Direct line of sight across the SW open passage must stay clear (cannot pass via an exterior detour)."
+    },
+    {
+      "id": "05-sight-passage-se",
+      "case": "05-bone-crypt",
+      "kind": "sight",
+      "from": [17.0, 15.5],
+      "to": [23.0, 15.5],
+      "expected": "clear",
+      "portals": "closed",
+      "note": "Direct line of sight across the SE open passage must stay clear (cannot pass via an exterior detour)."
+    },
+    {
+      "id": "05-sight-center-north-beyond-blocked",
+      "case": "05-bone-crypt",
+      "kind": "sight",
+      "from": [13.0, 6.0],
+      "to": [13.0, 0.5],
+      "expected": "blocked",
+      "portals": "closed",
+      "note": "North outer wall blocks sight into the void beyond the painted brickwork."
+    },
+    {
+      "id": "05-visibility-nw-north",
+      "case": "05-bone-crypt",
+      "kind": "visibility",
+      "viewpoint": [3.0, 5.0],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "nw-north-brick",
+          "from": [1.1, 1.1],
+          "to": [4.9, 1.9]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [[3.0, 0.5]],
+      "note": "NW room north painted brick run remains visible without leaking into the north void."
+    },
+    {
+      "id": "05-visibility-center-north",
+      "case": "05-bone-crypt",
+      "kind": "visibility",
+      "viewpoint": [13.0, 6.0],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "center-north-brick",
+          "from": [6.1, 1.1],
+          "to": [19.9, 1.9]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [
+        [8.0, 0.5],
+        [13.0, 0.5],
+        [18.0, 0.5]
+      ],
+      "note": "Central hall north painted brick run remains visible without leaking into the north void."
+    },
+    {
+      "id": "05-visibility-ne-north",
+      "case": "05-bone-crypt",
+      "kind": "visibility",
+      "viewpoint": [23.0, 5.0],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "ne-north-brick",
+          "from": [21.1, 1.1],
+          "to": [24.9, 1.9]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [[23.0, 0.5]],
+      "note": "NE room north painted brick run remains visible without leaking into the north void."
+    },
+    {
+      "id": "05-visibility-nw-passage",
+      "case": "05-bone-crypt",
+      "kind": "visibility",
+      "viewpoint": [5.5, 5.5],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "nw-passage-north-brick",
+          "from": [5.1, 4.1],
+          "to": [5.9, 4.9]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [[5.5, 3.5]],
+      "note": "NW passage north painted brick run remains visible without leaking past the upper wall."
+    },
+    {
+      "id": "05-visibility-ne-passage",
+      "case": "05-bone-crypt",
+      "kind": "visibility",
+      "viewpoint": [20.5, 5.5],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "ne-passage-north-brick",
+          "from": [20.1, 4.1],
+          "to": [20.9, 4.9]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [[20.5, 3.5]],
+      "note": "NE passage north painted brick run remains visible without leaking past the upper wall."
+    },
+    {
+      "id": "05-visibility-sw-north",
+      "case": "05-bone-crypt",
+      "kind": "visibility",
+      "viewpoint": [3.0, 14.0],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "sw-north-brick",
+          "from": [1.1, 10.1],
+          "to": [4.9, 10.9]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [[3.0, 9.5]],
+      "note": "SW room north painted brick run remains visible without leaking into the gap between NW and SW rooms."
+    },
+    {
+      "id": "05-visibility-se-north",
+      "case": "05-bone-crypt",
+      "kind": "visibility",
+      "viewpoint": [23.0, 14.0],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "se-north-brick",
+          "from": [21.1, 10.1],
+          "to": [24.9, 10.9]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [[23.0, 9.5]],
+      "note": "SE room north painted brick run remains visible without leaking into the gap between NE and SE rooms."
+    },
+    {
+      "id": "05-visibility-sw-passage",
+      "case": "05-bone-crypt",
+      "kind": "visibility",
+      "viewpoint": [5.5, 15.5],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "sw-passage-north-brick",
+          "from": [5.1, 14.1],
+          "to": [5.9, 14.9]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [[5.5, 13.5]],
+      "note": "SW passage north painted brick run remains visible without leaking past the upper wall."
+    },
+    {
+      "id": "05-visibility-se-passage",
+      "case": "05-bone-crypt",
+      "kind": "visibility",
+      "viewpoint": [20.5, 15.5],
+      "portals": "closed",
+      "faces": [
+        {
+          "name": "se-passage-north-brick",
+          "from": [20.1, 14.1],
+          "to": [20.9, 14.9]
+        }
+      ],
+      "min_visible_fraction": 0.9,
+      "beyond": [[20.5, 13.5]],
+      "note": "SE passage north painted brick run remains visible without leaking past the upper wall."
+    }
+  ]
+}

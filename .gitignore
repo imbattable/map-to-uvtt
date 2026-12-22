@@ -1,0 +1,13 @@
+benchmark/*
+!benchmark/manifest.md
+.scratch/benchmark-scout/
+.scratch/benchmark-ingest/
+.scratch/benchmark-evaluate/
+
+.venv/
+/build/
+/dist/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/

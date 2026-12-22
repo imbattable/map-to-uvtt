@@ -1,0 +1,12 @@
+Windows 11 x64
+
+1. Download enrich-uvtt-windows-x64.zip below, not the source code.
+2. Select Extract All. Use a new folder for each version.
+3. Open the extracted folder and double-click enrich-uvtt.exe. Keep the files together.
+4. The editor opens in your browser. Your battlemats stay on this computer.
+
+To quit, export your changes and close all editor tabs. Wait 15 seconds before
+starting another version. Keep the old folder until you verify the update.
+
+This pilot is unsigned. If Windows blocks it, do not disable security checks.
+Report the warning to the maintainer.

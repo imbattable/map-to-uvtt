@@ -23,7 +23,7 @@ from fastapi import (
     WebSocket,
     WebSocketDisconnect,
 )
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field, ValidationError
@@ -112,9 +112,9 @@ def load_battlemat(name: str, data: bytes) -> Battlemat:
     return Battlemat(name, data, MEDIA_TYPES[fmt], width, height)
 
 
-async def read_battlemat(file: UploadFile) -> Battlemat:
+def read_battlemat(file: UploadFile) -> Battlemat:
     try:
-        return load_battlemat(file.filename or "battlemat", await file.read())
+        return load_battlemat(file.filename or "battlemat", file.file.read())
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -185,6 +185,15 @@ class EditorTabs:
 
 def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = None) -> FastAPI:
     app = FastAPI()
+
+    @app.middleware("http")
+    async def check_origin(request: Request, call_next):
+        if request.method == "POST":
+            expected = f"{request.url.scheme}://{request.headers['host']}"
+            if any(origin != expected for origin in request.headers.getlist("origin")):
+                return JSONResponse({"detail": "Invalid origin."}, status_code=403)
+        return await call_next(request)
+
     app.add_middleware(
         TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
     )
@@ -197,7 +206,7 @@ def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = Non
     )
 
     @app.get("/api/instance")
-    def instance():
+    async def instance():
         return {"version": VERSION, "identity": editor.identity}
 
     @app.post("/api/launch")
@@ -205,7 +214,11 @@ def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = Non
         if request.headers.get("x-map-to-uvtt-instance") != editor.identity:
             raise HTTPException(403, "Invalid editor instance.")
         try:
-            image = load_battlemat(name, await request.body()) if name else None
+            image = (
+                await asyncio.to_thread(load_battlemat, name, await request.body())
+                if name
+                else None
+            )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         return {"id": editor.register(image)}
@@ -223,8 +236,8 @@ def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = Non
         return Response(image.data, media_type=image.media_type)
 
     @app.post("/api/grid")
-    async def grid(file: UploadFile) -> dict:
-        battlemat = await read_battlemat(file)
+    def grid(file: UploadFile) -> dict:
+        battlemat = read_battlemat(file)
         with Image.open(io.BytesIO(battlemat.data)) as image:
             top, runners_up = detect_grid(image)
         return {
@@ -235,12 +248,12 @@ def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = Non
         }
 
     @app.post("/api/detect")
-    async def detect(
+    def detect(
         file: UploadFile,
         pixels_per_grid: PixelsPerGrid,
         wall_strategy: Annotated[WallStrategy | None, Form()] = None,
     ) -> dict:
-        battlemat = await read_battlemat(file)
+        battlemat = read_battlemat(file)
         layers, auto, used = detect_wall_layers(battlemat, pixels_per_grid, wall_strategy)
         return {
             **layers,
@@ -250,22 +263,22 @@ def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = Non
         }
 
     @app.post("/api/redetect-walls")
-    async def redetect_walls(
+    def redetect_walls(
         file: UploadFile,
         pixels_per_grid: PixelsPerGrid,
         wall_strategy: Annotated[WallStrategy, Form()],
     ) -> dict:
-        battlemat = await read_battlemat(file)
+        battlemat = read_battlemat(file)
         layers, _, used = detect_wall_layers(battlemat, pixels_per_grid, wall_strategy)
         return {**layers, "strategy_used": used}
 
     @app.post("/api/export")
-    async def export(file: UploadFile, draft: Annotated[str, Form()]) -> dict:
+    def export(file: UploadFile, draft: Annotated[str, Form()]) -> dict:
         try:
             request = ExportRequest.model_validate_json(draft)
         except ValidationError as exc:
             raise HTTPException(status_code=422, detail=exc.errors(include_url=False)) from exc
-        battlemat = await read_battlemat(file)
+        battlemat = read_battlemat(file)
         try:
             result = build_uvtt(
                 image_data=battlemat.data,

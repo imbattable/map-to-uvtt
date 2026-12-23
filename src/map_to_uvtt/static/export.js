@@ -1,17 +1,15 @@
 // @ts-check
 
-import { exportUvtt } from "./api.js";
 import { el } from "./fields.js";
 
 /**
  * Wires the Export button, the summary dialog, and the download.
  * @param {{
  *   draft: ReturnType<typeof import("./draft.js").createDraft>,
- *   getImage: () => Blob,
+ *   exportUvtt: ReturnType<typeof import("./open_battlemat.js").createOpenBattlemat>["exportUvtt"],
  *   getName: () => string,
  *   onTargetChange: (target: "smoke" | "foundry") => void,
  * }} source
- * @returns {{ refresh: () => void }}
  */
 export function setupExport(source) {
   const { draft } = source;
@@ -48,10 +46,14 @@ export function setupExport(source) {
     if (!payload) return;
     const state = draft.snapshot();
     targetSelect.value = draft.settings().target;
-    const { ok, body: result, error } = await exportUvtt(source.getImage(), payload);
+    pending = null;
+    download.disabled = true;
     body.replaceChildren();
+    if (!dialog.open) dialog.showModal();
+    const reply = await source.exportUvtt(payload);
+    if (!reply || !dialog.open) return;
+    const { ok, body: result, error } = reply;
     if (!ok) {
-      pending = null;
       section("Export blocked", [error ?? "Export failed."]);
       download.hidden = true;
     } else {
@@ -72,8 +74,8 @@ export function setupExport(source) {
       );
       section("Notes", result.report.notes);
       download.hidden = false;
+      download.disabled = false;
     }
-    if (!dialog.open) dialog.showModal();
   }
 
   button.addEventListener("click", () => {
@@ -99,5 +101,5 @@ export function setupExport(source) {
 
   cancel.addEventListener("click", () => dialog.close());
   refresh();
-  return { refresh };
+  return { refresh, close: () => dialog.close(), isOpen: () => dialog.open };
 }

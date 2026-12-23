@@ -105,6 +105,9 @@ so you can switch back. Store battlemats outside both folders.
 
 ### Checks
 
+On Windows, install PowerShell 7 (`pwsh`) for `scripts\check.cmd`, the Git
+hooks and `scripts\merge-ticket.ps1`.
+
 Run `uv sync` to install dependencies, including Deno. You do not need Node.js.
 Install Chromium once with `uv run playwright install chromium`. On Red Hat 9,
 also run `uv run playwright install-deps chromium` with root privileges.
@@ -137,7 +140,9 @@ Remove-Item Env:MAP_TO_UVTT_ZIP
 ```
 
 Push the matching `vX.Y.Z` tag. The [Windows workflow](.github/workflows/windows-release.yml)
-builds and tests the ZIP and creates a **draft** GitHub release.
+runs the same [checks](.github/workflows/checks.yml) as branch pushes and
+pull requests. If they pass, it builds and tests the ZIP and creates a
+**draft** GitHub release.
 
 1. Confirm distribution rights for the app, Python, libraries and native
    binaries. Check `notices` in the ZIP and add any missing notices.

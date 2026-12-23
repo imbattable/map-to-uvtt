@@ -675,7 +675,6 @@ def floor_crossing(
     return crosses
 
 
-# Band contrast: .scratch/detection-quality/research/autowall-review.md §5.4
 def _contradicts_band(
     lab: np.ndarray, ppg: int, centre: Segment, normal: Point, width: float, same_direction: bool
 ) -> bool:
@@ -731,8 +730,7 @@ def paired_edges(
                 (x1 + ux * lo + ox, y1 + uy * lo + oy),
                 (x1 + ux * hi + ox, y1 + uy * hi + oy),
             )
-            # LSD polarity: .scratch/detection-quality/research/structure-extraction.md §4
-            # (uy, -ux) points to the lighter side of the first edge.
+            # LSD polarity: (uy, -ux) points to the lighter side of the first edge.
             same_direction = ux * (a2 - a1) + uy * (b2 - b1) > 0
             if _contradicts_band(lab, work_ppg, centre, (uy, -ux), d, same_direction):
                 continue

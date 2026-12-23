@@ -1,6 +1,6 @@
 # Benchmark set
 
-Battlemats with an answer key (grid, walls, portals, lights) used to compare detection approaches. Map files are git-ignored because no licence allows redistribution; only this manifest is committed. Candidate research: [benchmark-sources.md](../.scratch/battlemat-to-uvtt/research/benchmark-sources.md).
+Battlemats with an answer key (grid, walls, portals, lights) used to compare detection approaches. Map files are git-ignored because no licence allows redistribution; only this manifest is committed.
 
 ## Layout
 

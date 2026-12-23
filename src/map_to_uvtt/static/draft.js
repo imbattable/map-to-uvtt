@@ -230,7 +230,7 @@ export function visibleSection(pieces, { left, right, top, bottom }) {
 
 /**
  * Deep in-process Draft module: owns the GM's working Draft, gesture invariants,
- * Sign-off invalidation, 100-step undo/redo history, autosave migration, and export payload.
+ * Sign-off invalidation, 100-step undo/redo history, autosave, and export payload.
  */
 export function createDraft() {
   let pixelsPerGrid = 0;
@@ -619,7 +619,7 @@ export function createDraft() {
     },
     toAutosave() {
       if (!data) return null;
-      return { ...draftState(), wallFormat: "whole" };
+      return draftState();
     },
     exportPayload() {
       if (!data) return null;
@@ -693,18 +693,12 @@ export function createDraft() {
       if (!saved?.draft || !(saved.pixelsPerGrid > 0)) return false;
       clearDrag(true);
       pixelsPerGrid = saved.pixelsPerGrid;
-      const portals = saved.draft.portals ?? [];
-      // Early saves did not distinguish cut from whole walls. Never reinterpret edits or sign-offs.
-      const needsJoin = !saved.wallFormat && !saved.signedOff?.walls && !saved.signedOff?.portals &&
-        [...saved.draft.structural, ...saved.draft.outlines, ...portals].every((f) => f.source === "detector");
       data = {
         ...saved.draft,
-        structural: needsJoin ? joinAtPortals(saved.draft.structural, portals) : saved.draft.structural,
-        portals,
+        portals: saved.draft.portals ?? [],
         lights: saved.draft.lights ?? [],
       };
-      const legacy = { outlinesAsWalls: saved.outlinesAsWalls === true };
-      Object.assign(settings, defaultSettings(), legacy, saved.settings);
+      Object.assign(settings, defaultSettings(), saved.settings);
       Object.assign(signedOff, { walls: false, portals: false, lights: false }, saved.signedOff);
       selection = null;
       setTool("select");

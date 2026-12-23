@@ -126,8 +126,11 @@ To run all checks before each commit and merge commit, run
 <details>
 <summary>Build and publish a Windows release</summary>
 
-Update the version in `pyproject.toml` and refresh `uv.lock`. From the
-repository root on Windows x64, build and test the ZIP in PowerShell:
+Update the version in `pyproject.toml` and refresh `uv.lock`. The build downloads
+the OpenSSL and libffi licence texts from `raw.githubusercontent.com` and checks
+their hashes. When you change the Python runtime, check the versions and hashes
+in `scripts/package_windows.py`. From the repository root on Windows x64, build
+and test the ZIP in PowerShell:
 
 ```powershell
 uv run --locked playwright install chromium

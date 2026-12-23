@@ -757,7 +757,12 @@ def download_uvtt(page: Page) -> dict:
 def test_portable_zip(page: Page, tmp_path):
     with zipfile.ZipFile(os.environ["MAP_TO_UVTT_ZIP"]) as archive:
         archive.extractall(tmp_path)
-    exe = tmp_path / "map-to-uvtt" / "map-to-uvtt.exe"
+    folder = tmp_path / "map-to-uvtt"
+    assert not list(folder.rglob("opencv_videoio_ffmpeg*.dll"))
+    notices = folder / "notices"
+    assert b"Apache License" in (notices / "OpenSSL.txt").read_bytes()
+    assert b"libffi - Copyright" in (notices / "libffi.txt").read_bytes()
+    exe = folder / "map-to-uvtt.exe"
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]

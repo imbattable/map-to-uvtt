@@ -14,11 +14,10 @@ Read these current sources of truth:
 
 - `AGENTS.md` and `.gitignore` for benchmark asset handling.
 - `benchmark/manifest.md` for current coverage and source identities.
-- `.scratch/battlemat-to-uvtt/research/benchmark-sources.md` for prior candidate research, including leads and rejections.
 - `GLOSSARY.md` for benchmark terms.
 - `docs/benchmark-validation.md` for validation needs and known failure modes.
 
-Use the manifest and prior research to build a deduplication list before searching. A previously researched listing can inform deduplication but does not count toward this run's source limit. A known creator does not disqualify a genuinely new map, but it does not earn creator-novelty points.
+Use the manifest and any prior local scout reports to build a deduplication list before searching. A previously researched listing can inform deduplication but does not count toward this run's source limit. A known creator does not disqualify a genuinely new map, but it does not earn creator-novelty points.
 
 ## Research loop
 

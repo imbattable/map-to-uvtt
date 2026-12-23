@@ -340,7 +340,7 @@ def _corners(wall: Polyline) -> Polyline:
 
 def _nearest_host(walls: list[Polyline], a: Point, b: Point) -> _Projection | None:
     """Return the closest parallel wall and the distances along it of the two portal ends."""
-    # Compare both faces before cutting: .scratch/detection-quality/research/autowall-review.md §5.5
+    # Compare both faces before cutting.
     angle = _axis_angle(a, b)
     nearest = None
     distance = math.inf

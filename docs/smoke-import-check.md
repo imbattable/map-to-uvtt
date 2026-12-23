@@ -46,4 +46,4 @@ File each failure as a new ticket in `.scratch/battlemat-to-uvtt-build/issues/` 
 
 <!-- Append new result lines below this line. -->
 
-`2026-11-21 | 29a0b3d | 01 PASS | 02 PASS | 03 PASS | 04 PASS | 05 PASS | aesswein`
+`2026-11-21 | 29a0b3d | 01 PASS | 02 PASS | 03 PASS | 04 PASS | 05 PASS | tester`

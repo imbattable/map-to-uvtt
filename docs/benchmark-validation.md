@@ -32,7 +32,7 @@ Pass `--benchmark` or set `MAP_TO_UVTT_BENCHMARK` so the runner finds both the
 local art and the worktree's tracked `probes\probes.json`:
 
 ```powershell
-$bench = "C:\Repos\Personal\map-to-uvtt\benchmark"
+$bench = Join-Path (Split-Path (git rev-parse --path-format=absolute --git-common-dir)) benchmark
 .\scripts\benchmark.ps1 --benchmark $bench --case 01 --case 02 --case 03 --case 04 --case 05 --render "$bench\reference" --fog
 .\scripts\benchmark.ps1 --benchmark $bench --case 01 --case 02 --case 03 --case 04 --case 05 --compare "$bench\reference" --render "$bench\candidate" --fog
 ```

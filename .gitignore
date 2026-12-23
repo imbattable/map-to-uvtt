@@ -1,8 +1,6 @@
 benchmark/*
 !benchmark/manifest.md
-.scratch/benchmark-scout/
-.scratch/benchmark-ingest/
-.scratch/benchmark-evaluate/
+.scratch/
 
 .venv/
 /build/

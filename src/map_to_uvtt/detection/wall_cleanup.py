@@ -150,7 +150,6 @@ def _on_wall(p: Point, a: Point, b: Point) -> bool:
 def _join_ends(
     segs: list[Segment], reach: dict[Point, float], blocked: Crossing | None
 ) -> list[Segment]:
-    # Extend-to-meet and node snapping: .scratch/detection-quality/research/autowall-review.md §5.1
     degree = Counter(p for seg in segs for p in seg)
     ends = {p: q for a, b in segs for p, q in ((a, b), (b, a)) if degree[p] == 1}
     ends = {
@@ -385,7 +384,7 @@ def clean_walls(
     structural: list[Polyline] = []
     outlines: list[Polyline] = []
     for group in connected_components(lines):
-        # Only a single unbranched loop: .scratch/detection-quality/research/autowall-review.md §5.2
+        # Only a single unbranched loop qualifies.
         line = group[0]
         if len(group) != 1 or line[0] != line[-1]:
             structural.extend(group)

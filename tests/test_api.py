@@ -5,7 +5,7 @@ from api_client import client, post_grid
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from enrich_uvtt.app import create_app
+from map_to_uvtt.app import create_app
 
 
 def make_image(fmt: str, size: tuple[int, int] = (64, 48)) -> bytes:

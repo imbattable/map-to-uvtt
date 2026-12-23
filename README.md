@@ -1,18 +1,18 @@
-# enrich-uvtt
+# map-to-uvtt
 
 Turn a PNG, JPG or WebP battlemat into a Universal VTT (`.uvtt`) file.
-enrich-uvtt detects the grid, walls, portals (doors and windows) and lights.
+map-to-uvtt detects the grid, walls, portals (doors and windows) and lights.
 You review the draft in your browser. The battlemat stays on your computer.
 
 ## Start the editor
 
 ### Windows 11 x64
 
-1. Download `enrich-uvtt-windows-x64.zip` from the
+1. Download `map-to-uvtt-windows-x64.zip` from the
    [latest release](https://github.com/imbattable/map-to-uvtt/releases/latest).
    If there is no public release yet, [run from source](#run-from-source).
 2. Select **Extract All**. Keep the files together in the extracted folder.
-3. Double-click `enrich-uvtt.exe`. The editor opens in your browser.
+3. Double-click `map-to-uvtt.exe`. The editor opens in your browser.
 
 You do not need Python, a terminal or administrator rights. If Windows blocks
 the unsigned pilot, report the warning. Do not disable security checks.
@@ -20,15 +20,15 @@ the unsigned pilot, report the warning. Do not disable security checks.
 ### Run from source
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/).
-From the repository root, run `uv run enrich-uvtt` (Python 3.12 or later).
-To install the command instead, run `uv tool install .`, then `enrich-uvtt`.
+From the repository root, run `uv run map-to-uvtt` (Python 3.12 or later).
+To install the command instead, run `uv tool install .`, then `map-to-uvtt`.
 
 <details>
 <summary>Command-line options</summary>
 
-Use `enrich-uvtt` or, in the Windows ZIP, `enrich-uvtt-cli.exe`.
+Use `map-to-uvtt` or, in the Windows ZIP, `map-to-uvtt-cli.exe`.
 
-- Add a battlemat path to open it directly: `uv run enrich-uvtt crypt.png`.
+- Add a battlemat path to open it directly: `uv run map-to-uvtt crypt.png`.
 - Use `--no-browser` to print the address instead of opening a tab.
 - The server listens only on `127.0.0.1`. If port `8765` is busy, use `--port 8766`.
 
@@ -131,9 +131,9 @@ uv run --locked playwright install chromium
 $env:UV_PROJECT_ENVIRONMENT = 'build\.venv'
 uv run --locked --no-dev --group package scripts\package_windows.py
 Remove-Item Env:UV_PROJECT_ENVIRONMENT
-$env:ENRICH_UVTT_ZIP = 'dist\enrich-uvtt-windows-x64.zip'
+$env:MAP_TO_UVTT_ZIP = 'dist\map-to-uvtt-windows-x64.zip'
 uv run --locked pytest tests\test_e2e.py -k portable_zip
-Remove-Item Env:ENRICH_UVTT_ZIP
+Remove-Item Env:MAP_TO_UVTT_ZIP
 ```
 
 Push the matching `vX.Y.Z` tag. The [Windows workflow](.github/workflows/windows-release.yml)
@@ -155,7 +155,7 @@ builds and tests the ZIP and creates a **draft** GitHub release.
 Supply your own battlemats and answer keys. Git tracks only the
 [case manifest](benchmark/manifest.md) under `benchmark/`. Keep the images,
 keys and renders there. From a worktree, set `--benchmark` or
-`ENRICH_UVTT_BENCHMARK` to the main checkout's `benchmark` folder.
+`MAP_TO_UVTT_BENCHMARK` to the main checkout's `benchmark` folder.
 
 To build a benchmark set with a coding agent, use
 [`/benchmark-scout`](.github/skills/benchmark-scout/SKILL.md) to find pairs,

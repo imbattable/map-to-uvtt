@@ -424,7 +424,7 @@ def test_cli_compare_portal_endpoint_swap_exits_1_and_reordered_bounds_exits_0(
     from PIL import Image
 
     import scripts.benchmark.runner as bench
-    from enrich_uvtt.detection import WallDraft, WallStrategy
+    from map_to_uvtt.detection import WallDraft, WallStrategy
     from scripts.benchmark.runner import CASES, main
 
     case = CASES[4]  # 05-bone-crypt

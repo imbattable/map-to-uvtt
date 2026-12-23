@@ -6,8 +6,8 @@ import cv2
 import numpy as np
 import pytest
 
-from enrich_uvtt.detection import detect_draft
-from enrich_uvtt.detection.wall_detect import pixel_floor_walls
+from map_to_uvtt.detection import detect_draft
+from map_to_uvtt.detection.wall_detect import pixel_floor_walls
 
 PPG = 40
 VOID = (38, 28, 40)

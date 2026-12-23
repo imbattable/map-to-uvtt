@@ -5,7 +5,7 @@ import json
 from fastapi.testclient import TestClient
 from httpx import Response
 
-from enrich_uvtt.app import create_app
+from map_to_uvtt.app import create_app
 
 
 def client() -> TestClient:

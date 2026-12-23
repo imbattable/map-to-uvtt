@@ -7,7 +7,7 @@ from itertools import combinations
 
 import numpy as np
 
-from enrich_uvtt.detection.common import (
+from map_to_uvtt.detection.common import (
     Crossing,
     Point,
     Polyline,

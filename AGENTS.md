@@ -16,7 +16,7 @@ Single-context: one root `GLOSSARY.md` plus `docs/adr/`. See `docs/agents/domain
 
 ## Worktrees
 
-- **Benchmark** art lives only in the main checkout's git-ignored `benchmark/`. From a worktree, pass `--benchmark <main checkout>/benchmark` or set `ENRICH_UVTT_BENCHMARK`.
+- **Benchmark** art lives only in the main checkout's git-ignored `benchmark/`. From a worktree, pass `--benchmark <main checkout>/benchmark` or set `MAP_TO_UVTT_BENCHMARK`.
 - **Merging** a ticket branch: run `scripts\merge-ticket.ps1 <branch>` on the target branch. Hand off to a merger subagent only when it exits 2 (conflicts).
 
 ## Model routing

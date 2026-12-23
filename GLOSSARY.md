@@ -1,4 +1,4 @@
-# enrich-uvtt
+# map-to-uvtt
 
 Turns a fantasy battlemat image into a UVTT map file. Walls, portals, and lights are detected automatically, then the GM corrects and signs them off.
 

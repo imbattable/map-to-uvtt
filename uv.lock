@@ -83,55 +83,6 @@ wheels = [
 ]
 
 [[package]]
-name = "enrich-uvtt"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "fastapi" },
-    { name = "numpy" },
-    { name = "opencv-python-headless" },
-    { name = "pillow" },
-    { name = "python-multipart" },
-    { name = "uvicorn" },
-    { name = "websockets" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "deno" },
-    { name = "httpx" },
-    { name = "pyright" },
-    { name = "pytest" },
-    { name = "pytest-playwright" },
-    { name = "ruff" },
-]
-package = [
-    { name = "pyinstaller", marker = "sys_platform == 'win32'" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = ">=0.115" },
-    { name = "numpy", specifier = ">=2.5.5" },
-    { name = "opencv-python-headless", specifier = ">=5.1.0.95" },
-    { name = "pillow", specifier = ">=10" },
-    { name = "python-multipart", specifier = ">=0.0.9" },
-    { name = "uvicorn", specifier = ">=0.35" },
-    { name = "websockets", specifier = ">=14" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "deno", specifier = ">=2.9.8" },
-    { name = "httpx", specifier = ">=0.27" },
-    { name = "pyright", specifier = ">=1.1.380" },
-    { name = "pytest", specifier = ">=8" },
-    { name = "pytest-playwright", specifier = ">=0.5" },
-    { name = "ruff", specifier = ">=0.6" },
-]
-package = [{ name = "pyinstaller", marker = "sys_platform == 'win32'", specifier = ">=6.17" }]
-
-[[package]]
 name = "fastapi"
 version = "0.165.0"
 source = { registry = "https://pypi.org/simple" }
@@ -270,6 +221,55 @@ sdist = { url = "https://files.pythonhosted.org/packages/01/e1/2069291243c926a2f
 wheels = [
     { url = "https://files.pythonhosted.org/packages/56/43/4ca9e49d27a1fcf6bece6f6aec0ea46bb9112489b93d4b688fb415457bdb/iniconfig-2.3.1-py3-none-any.whl", hash = "sha256:9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7", size = 7552, upload-time = "2026-10-06T22:48:36.959Z" },
 ]
+
+[[package]]
+name = "map-to-uvtt"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "fastapi" },
+    { name = "numpy" },
+    { name = "opencv-python-headless" },
+    { name = "pillow" },
+    { name = "python-multipart" },
+    { name = "uvicorn" },
+    { name = "websockets" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "deno" },
+    { name = "httpx" },
+    { name = "pyright" },
+    { name = "pytest" },
+    { name = "pytest-playwright" },
+    { name = "ruff" },
+]
+package = [
+    { name = "pyinstaller", marker = "sys_platform == 'win32'" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = ">=0.115" },
+    { name = "numpy", specifier = ">=2.5.5" },
+    { name = "opencv-python-headless", specifier = ">=5.1.0.95" },
+    { name = "pillow", specifier = ">=10" },
+    { name = "python-multipart", specifier = ">=0.0.9" },
+    { name = "uvicorn", specifier = ">=0.35" },
+    { name = "websockets", specifier = ">=14" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "deno", specifier = ">=2.9.8" },
+    { name = "httpx", specifier = ">=0.27" },
+    { name = "pyright", specifier = ">=1.1.380" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "pytest-playwright", specifier = ">=0.5" },
+    { name = "ruff", specifier = ">=0.6" },
+]
+package = [{ name = "pyinstaller", marker = "sys_platform == 'win32'", specifier = ">=6.17" }]
 
 [[package]]
 name = "nodeenv"

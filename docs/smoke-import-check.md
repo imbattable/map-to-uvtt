@@ -21,7 +21,7 @@ The five core benchmark maps:
 
 For each map:
 
-1. Open the map in enrich-uvtt, confirm the grid, run detection, review and sign off every feature category.
+1. Open the map in map-to-uvtt, confirm the grid, run detection, review and sign off every feature category.
 2. In the export summary, set the target to **Smoke & Spectre** and download `<stem>-smoke.uvtt`.
 3. In Owlbear Rodeo, open Smoke & Spectre! and import the file through its **Scene** path.
 4. Check each item below. Windows only need checking on maps that have them (02, 04).

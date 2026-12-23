@@ -4,7 +4,7 @@ import pytest
 from api_client import post_detect, post_export
 from PIL import Image, ImageDraw
 
-from enrich_uvtt.export import build_uvtt
+from map_to_uvtt.export import build_uvtt
 
 PPG = 40
 WALL = [[1, 1], [5, 1], [5, 4]]

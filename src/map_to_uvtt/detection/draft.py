@@ -4,12 +4,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from enrich_uvtt.detection.common import Polyline, WallBand, WallStrategy
-from enrich_uvtt.detection.curved_walls import detect_curved_walls
-from enrich_uvtt.detection.painted_portals import fit_jambs, painted_portals
-from enrich_uvtt.detection.portals import Portal, place_portals
-from enrich_uvtt.detection.wall_cleanup import clean_walls
-from enrich_uvtt.detection.wall_detect import detect_walls, pick_strategy, pixel_floor_walls
+from map_to_uvtt.detection.common import Polyline, WallBand, WallStrategy
+from map_to_uvtt.detection.curved_walls import detect_curved_walls
+from map_to_uvtt.detection.painted_portals import fit_jambs, painted_portals
+from map_to_uvtt.detection.portals import Portal, place_portals
+from map_to_uvtt.detection.wall_cleanup import clean_walls
+from map_to_uvtt.detection.wall_detect import detect_walls, pick_strategy, pixel_floor_walls
 
 
 @dataclass

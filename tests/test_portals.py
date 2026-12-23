@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from enrich_uvtt.detection.common import Polyline
-from enrich_uvtt.detection.portals import apply_portals, detect_portals, place_portals
+from map_to_uvtt.detection.common import Polyline
+from map_to_uvtt.detection.portals import apply_portals, detect_portals, place_portals
 
 PPG = 40
 BROWN = (150, 90, 40)

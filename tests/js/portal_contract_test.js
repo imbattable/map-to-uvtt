@@ -1,7 +1,7 @@
 // @ts-check
 /// <reference lib="deno.ns" />
 
-import { createDraft } from "../../src/enrich_uvtt/static/draft.js";
+import { createDraft } from "../../src/map_to_uvtt/static/draft.js";
 import contract from "../fixtures/portal_cut_contract.json" with { type: "json" };
 
 /** @param {unknown} actual @param {unknown} expected @param {string} [message] */

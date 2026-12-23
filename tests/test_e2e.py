@@ -16,7 +16,7 @@ import uvicorn
 from PIL import Image, ImageDraw
 from playwright.sync_api import Page, expect
 
-from enrich_uvtt.app import create_app
+from map_to_uvtt.app import create_app
 
 
 @contextmanager
@@ -42,7 +42,7 @@ def server_url():
 
 def test_editor_links_installed_version_to_latest_release(page: Page, server_url):
     page.goto(server_url)
-    link = page.get_by_role("link", name=f"v{version('enrich-uvtt')} · Updates")
+    link = page.get_by_role("link", name=f"v{version('map-to-uvtt')} · Updates")
     expect(link).to_be_visible()
     expect(link).to_have_attribute(
         "href", "https://github.com/imbattable/map-to-uvtt/releases/latest"
@@ -753,11 +753,11 @@ def download_uvtt(page: Page) -> dict:
     return json.loads(Path(info.value.path()).read_text())
 
 
-@pytest.mark.skipif("ENRICH_UVTT_ZIP" not in os.environ, reason="requires Windows release ZIP")
+@pytest.mark.skipif("MAP_TO_UVTT_ZIP" not in os.environ, reason="requires Windows release ZIP")
 def test_portable_zip(page: Page, tmp_path):
-    with zipfile.ZipFile(os.environ["ENRICH_UVTT_ZIP"]) as archive:
+    with zipfile.ZipFile(os.environ["MAP_TO_UVTT_ZIP"]) as archive:
         archive.extractall(tmp_path)
-    exe = tmp_path / "enrich-uvtt" / "enrich-uvtt.exe"
+    exe = tmp_path / "map-to-uvtt" / "map-to-uvtt.exe"
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -773,10 +773,10 @@ def test_portable_zip(page: Page, tmp_path):
                 assert time.monotonic() < deadline, "Executable did not start"
                 time.sleep(0.1)
             page.goto(url)
-            expect(page.locator("#version")).to_have_text(version("enrich-uvtt"))
+            expect(page.locator("#version")).to_have_text(version("map-to-uvtt"))
             launch = subprocess.run(
                 [
-                    exe.with_name("enrich-uvtt-cli.exe"),
+                    exe.with_name("map-to-uvtt-cli.exe"),
                     "--no-browser",
                     "--port",
                     str(port),
@@ -1626,7 +1626,7 @@ def saved_walls(page: Page) -> dict[str, list[list[tuple[float, float]]]]:
     """The structural walls and object outlines as autosaved, as lists of (x, y) points."""
     draft = page.evaluate(
         """() => {
-          const key = Object.keys(localStorage).find((k) => k.startsWith('enrich-uvtt:draft:'));
+          const key = Object.keys(localStorage).find((k) => k.startsWith('map-to-uvtt:draft:'));
           return JSON.parse(localStorage.getItem(key)).draft;
         }"""
     )
@@ -2457,7 +2457,7 @@ def test_an_autosave_from_before_portals_cut_walls_is_joined_when_restored(
     Image.new("RGB", (400, 400)).save(path)
     page.goto(server_url)
     page.evaluate(
-        "save => localStorage.setItem('enrich-uvtt:draft:crypt.png:400x400', JSON.stringify(save))",
+        "save => localStorage.setItem('map-to-uvtt:draft:crypt.png:400x400', JSON.stringify(save))",
         {
             "pixelsPerGrid": 50,
             "draft": {

@@ -7,8 +7,8 @@ import pytest
 from api_client import post_export
 from PIL import Image
 
-from enrich_uvtt import export as export_module
-from enrich_uvtt.export import ExportBlocked, build_uvtt
+from map_to_uvtt import export as export_module
+from map_to_uvtt.export import ExportBlocked, build_uvtt
 
 WALL = [[1, 1], [5, 1], [5, 4]]
 

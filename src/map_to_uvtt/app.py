@@ -29,11 +29,11 @@ from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from enrich_uvtt.detection import WallStrategy, detect_draft, detect_grid, detect_lights
-from enrich_uvtt.export import FEET_PER_SQUARE, ExportBlocked, Target, build_uvtt
+from map_to_uvtt.detection import WallStrategy, detect_draft, detect_grid, detect_lights
+from map_to_uvtt.export import FEET_PER_SQUARE, ExportBlocked, Target, build_uvtt
 
 STATIC_DIR = Path(__file__).parent / "static"
-VERSION = version("enrich-uvtt")
+VERSION = version("map-to-uvtt")
 MEDIA_TYPES = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
 
 PixelsPerGrid = Annotated[float, Form(gt=0)]
@@ -202,7 +202,7 @@ def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = Non
 
     @app.post("/api/launch")
     async def new_launch(request: Request, name: str | None = None):
-        if request.headers.get("x-enrich-instance") != editor.identity:
+        if request.headers.get("x-map-to-uvtt-instance") != editor.identity:
             raise HTTPException(403, "Invalid editor instance.")
         try:
             image = load_battlemat(name, await request.body()) if name else None

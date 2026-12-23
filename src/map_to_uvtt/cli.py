@@ -1,4 +1,4 @@
-"""Command line entry point: `enrich-uvtt [path]`."""
+"""Command line entry point: `map-to-uvtt [path]`."""
 
 import argparse
 import asyncio
@@ -14,7 +14,7 @@ from urllib.parse import urlencode
 
 import uvicorn
 
-from enrich_uvtt.app import VERSION, EditorTabs, create_app, load_battlemat
+from map_to_uvtt.app import VERSION, EditorTabs, create_app, load_battlemat
 
 HOST = "127.0.0.1"
 START_TIMEOUT = 60
@@ -25,19 +25,19 @@ def fail(message: str) -> Never:
     if sys.stderr is None:
         import ctypes
 
-        ctypes.windll.user32.MessageBoxW(None, message, "enrich-uvtt", 16)
+        ctypes.windll.user32.MessageBoxW(None, message, "map-to-uvtt", 16)
     raise SystemExit(message)
 
 
 def identity_file(port: int) -> Path:
-    return Path.home() / f".enrich-uvtt-{port}.id"
+    return Path.home() / f".map-to-uvtt-{port}.id"
 
 
 def open_editor(url: str, manual: bool):
     if manual:
         print(f"Open {url} within {START_TIMEOUT} seconds.", flush=True)
     elif not webbrowser.open(url):
-        fail(f"Could not open the browser. Start enrich-uvtt again or use --no-browser.\n{url}")
+        fail(f"Could not open the browser. Start map-to-uvtt again or use --no-browser.\n{url}")
 
 
 def reuse(port: int, path: Path | None, manual: bool):
@@ -60,7 +60,7 @@ def reuse(port: int, path: Path | None, manual: bool):
             "POST",
             "/api/launch" + query,
             path.read_bytes() if path else b"",
-            {"X-Enrich-Instance": identity},
+            {"X-Map-To-Uvtt-Instance": identity},
         )
         response = connection.getresponse()
         result = json.loads(response.read(1024))
@@ -100,11 +100,11 @@ async def serve(listener: socket.socket, path: Path | None, manual: bool) -> Non
     server.should_exit = True
     await task
     if not tabs.connected:
-        fail("No editor connected. Start enrich-uvtt again and open the editor.")
+        fail("No editor connected. Start map-to-uvtt again and open the editor.")
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="enrich-uvtt")
+    parser = argparse.ArgumentParser(prog="map-to-uvtt")
     parser.add_argument("path", nargs="?", type=Path, help="battlemat image to open")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")

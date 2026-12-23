@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 from wall_geometry import node_degrees, ray_hits_walls
 
-from enrich_uvtt.detection import detect_draft
-from enrich_uvtt.detection.curved_walls import find_curved_bands
+from map_to_uvtt.detection import detect_draft
+from map_to_uvtt.detection.curved_walls import find_curved_bands
 
 PPG = 40
 

@@ -1,7 +1,7 @@
 import pytest
 
-from enrich_uvtt.detection.common import WallBand
-from enrich_uvtt.detection.wall_cleanup import clean_walls
+from map_to_uvtt.detection.common import WallBand
+from map_to_uvtt.detection.wall_cleanup import clean_walls
 
 W, H = 20.0, 20.0
 

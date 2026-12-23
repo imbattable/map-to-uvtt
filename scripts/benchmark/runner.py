@@ -19,7 +19,7 @@ from typing import Any, get_args
 import numpy as np
 from PIL import Image
 
-from enrich_uvtt.detection import (
+from map_to_uvtt.detection import (
     WallDraft,
     WallStrategy,
     detect_draft,
@@ -798,7 +798,7 @@ def _render_and_emit(
 
 
 def main(argv: list[str] | None = None) -> None:
-    default = os.environ.get("ENRICH_UVTT_BENCHMARK") or _DEFAULT_BENCHMARK_DIR
+    default = os.environ.get("MAP_TO_UVTT_BENCHMARK") or _DEFAULT_BENCHMARK_DIR
     parser = argparse.ArgumentParser(description="Score detection against the benchmark set.")
     parser.add_argument("--benchmark", type=Path, default=Path(default), help="benchmark folder")
     parser.add_argument("--json", action="store_true", help="print results as JSON")

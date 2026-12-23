@@ -3,7 +3,7 @@
 import cv2
 import numpy as np
 
-from enrich_uvtt.detection.common import Point, Polyline, Segment
+from map_to_uvtt.detection.common import Point, Polyline, Segment
 
 
 def _join_jambs(walls: list[Polyline], spans: list[Segment]) -> None:

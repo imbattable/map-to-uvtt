@@ -1,8 +1,8 @@
 Windows 11 x64
 
-1. Download enrich-uvtt-windows-x64.zip below, not the source code.
+1. Download map-to-uvtt-windows-x64.zip below, not the source code.
 2. Select Extract All. Use a new folder for each version.
-3. Open the extracted folder and double-click enrich-uvtt.exe. Keep the files together.
+3. Open the extracted folder and double-click map-to-uvtt.exe. Keep the files together.
 4. The editor opens in your browser. Your battlemats stay on this computer.
 
 To quit, export your changes and close all editor tabs. Wait 15 seconds before

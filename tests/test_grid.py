@@ -5,7 +5,7 @@ import pytest
 from api_client import client, post_grid
 from PIL import Image
 
-from enrich_uvtt.detection import detect_grid
+from map_to_uvtt.detection import detect_grid
 
 
 def gridded(width: int, height: int, size: int, textured: bool = False) -> Image.Image:

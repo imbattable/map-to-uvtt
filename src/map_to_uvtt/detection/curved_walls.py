@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from enrich_uvtt.detection.common import (
+from map_to_uvtt.detection.common import (
     Point,
     Polyline,
     Segment,
@@ -18,7 +18,7 @@ from enrich_uvtt.detection.common import (
     connected_components,
     resize_to_ppg,
 )
-from enrich_uvtt.detection.wall_cleanup import clean_walls, merge_collinear
+from map_to_uvtt.detection.wall_cleanup import clean_walls, merge_collinear
 
 ROUND = 6
 COARSE_PPG = 12

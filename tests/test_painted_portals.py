@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from enrich_uvtt.detection import detect_draft
-from enrich_uvtt.detection.painted_portals import fit_jambs
+from map_to_uvtt.detection import detect_draft
+from map_to_uvtt.detection.painted_portals import fit_jambs
 
 
 def _windows(center: int) -> np.ndarray:

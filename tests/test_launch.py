@@ -17,7 +17,7 @@ def test_second_launch_opens_only_its_own_battlemat(page: Page, tmp_path):
             [
                 sys.executable,
                 "-m",
-                "enrich_uvtt.cli",
+                "map_to_uvtt.cli",
                 "--no-browser",
                 "--port",
                 str(urlsplit(url).port),
@@ -48,7 +48,7 @@ def running_editor(start_timeout=60):
         [
             sys.executable,
             "-c",
-            "from enrich_uvtt import cli; cli.CLOSE_DELAY = 0.5; "
+            "from map_to_uvtt import cli; cli.CLOSE_DELAY = 0.5; "
             f"cli.START_TIMEOUT = {start_timeout}; "
             "cli.main(['--no-browser', '--port', '0'])",
         ],
@@ -72,7 +72,9 @@ def test_second_launch_has_its_own_start_deadline(page: Page):
         root = first.partition("?")[0]
         identity = page.request.get(root + "api/instance").json()["identity"]
         time.sleep(1.8)
-        launch = page.request.post(root + "api/launch", headers={"X-Enrich-Instance": identity})
+        launch = page.request.post(
+            root + "api/launch", headers={"X-Map-To-Uvtt-Instance": identity}
+        )
         time.sleep(1.7)
         assert process.poll() is None
         page.goto(root + "?tab=" + launch.json()["id"])
@@ -88,7 +90,7 @@ def test_new_version_does_not_replace_running_editor(page: Page):
             [
                 sys.executable,
                 "-c",
-                "from enrich_uvtt import cli; cli.VERSION = 'new'; "
+                "from map_to_uvtt import cli; cli.VERSION = 'new'; "
                 f"cli.main(['--no-browser', '--port', '{port}'])",
             ],
             capture_output=True,
@@ -109,7 +111,7 @@ def test_second_manual_launch_gets_time_to_connect_after_original_tab_closes(pag
             [
                 sys.executable,
                 "-m",
-                "enrich_uvtt.cli",
+                "map_to_uvtt.cli",
                 "--no-browser",
                 "--port",
                 str(urlsplit(url).port),
@@ -150,7 +152,7 @@ def test_no_browser_exits_with_retry_instructions_if_no_tab_connects():
         [
             sys.executable,
             "-c",
-            "from enrich_uvtt import cli; cli.START_TIMEOUT = 0.2; "
+            "from map_to_uvtt import cli; cli.START_TIMEOUT = 0.2; "
             "cli.main(['--no-browser', '--port', '0'])",
         ],
         capture_output=True,
@@ -160,4 +162,4 @@ def test_no_browser_exits_with_retry_instructions_if_no_tab_connects():
     assert result.returncode == 1
     assert "http://127.0.0.1:" in result.stdout
     assert "0.2 seconds" in result.stdout
-    assert "Start enrich-uvtt again" in result.stderr
+    assert "Start map-to-uvtt again" in result.stderr

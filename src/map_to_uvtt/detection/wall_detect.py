@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from enrich_uvtt.detection.common import (
+from map_to_uvtt.detection.common import (
     Crossing,
     Point,
     Segment,

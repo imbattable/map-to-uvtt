@@ -8,7 +8,7 @@ from api_client import client, post_detect, post_export, post_redetect
 from PIL import Image, ImageDraw
 from wall_geometry import node_degrees, ray_hits_walls
 
-from enrich_uvtt.detection import detect_draft
+from map_to_uvtt.detection import detect_draft
 
 PPG = 40
 
@@ -81,8 +81,8 @@ def test_floor_boundary_walls_hug_the_room_outside_and_stay_closed():
 
 @pytest.mark.parametrize("width_px", [2, 4])
 def test_floor_boundary_preserves_thin_partitions_at_centre_while_keeping_outer_inset(width_px):
-    from enrich_uvtt.detection.wall_cleanup import clean_walls
-    from enrich_uvtt.detection.wall_detect import floor_crossing, floor_mask_walls
+    from map_to_uvtt.detection.wall_cleanup import clean_walls
+    from map_to_uvtt.detection.wall_detect import floor_crossing, floor_mask_walls
 
     work_ppg = 24
     floor = np.zeros((10 * work_ppg, 10 * work_ppg), np.uint8)

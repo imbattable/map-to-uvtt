@@ -28,7 +28,7 @@ FULL_STEPS: tuple[tuple[str, ...], ...] = (
     ("ruff", "check", "src", "tests", "scripts"),
     ("ruff", "format", "--check", "src", "tests", "scripts"),
     ("pyright",),
-    ("deno", "check", "src/enrich_uvtt/static/", "tests/js/"),
+    ("deno", "check", "src/map_to_uvtt/static/", "tests/js/"),
     ("deno", "test", "tests/js/"),
     (sys.executable, "scripts/check_glossary.py"),
     (sys.executable, "-m", "pytest"),

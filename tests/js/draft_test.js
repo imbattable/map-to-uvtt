@@ -1,7 +1,7 @@
 // @ts-check
 /// <reference lib="deno.ns" />
 
-import { createDraft, displayRange, normaliseColor } from "../../src/enrich_uvtt/static/draft.js";
+import { createDraft, displayRange, normaliseColor } from "../../src/map_to_uvtt/static/draft.js";
 
 /** @param {unknown} condition @param {string} [message] */
 function assert(condition, message = "assertion failed") {

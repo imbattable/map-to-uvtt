@@ -10,8 +10,8 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from enrich_uvtt.detection.common import Point, Polyline, Segment, resize_to_ppg
-from enrich_uvtt.detection.wall_detect import PixelFloor
+from map_to_uvtt.detection.common import Point, Polyline, Segment, resize_to_ppg
+from map_to_uvtt.detection.wall_detect import PixelFloor
 
 ANGLE_TOL = math.radians(5)
 HOST_ANGLE_TOL = math.radians(10)

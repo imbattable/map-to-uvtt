@@ -28,11 +28,11 @@ promotes a candidate to reference automatically.
 ### From a git worktree
 
 Benchmark art lives only in the main checkout's git-ignored `benchmark\` folder.
-Pass `--benchmark` or set `ENRICH_UVTT_BENCHMARK` so the runner finds both the
+Pass `--benchmark` or set `MAP_TO_UVTT_BENCHMARK` so the runner finds both the
 local art and the worktree's tracked `probes\probes.json`:
 
 ```powershell
-$bench = "C:\Repos\Personal\enrich-uvtt\benchmark"
+$bench = "C:\Repos\Personal\map-to-uvtt\benchmark"
 .\scripts\benchmark.ps1 --benchmark $bench --case 01 --case 02 --case 03 --case 04 --case 05 --render "$bench\reference" --fog
 .\scripts\benchmark.ps1 --benchmark $bench --case 01 --case 02 --case 03 --case 04 --case 05 --compare "$bench\reference" --render "$bench\candidate" --fog
 ```
@@ -76,7 +76,7 @@ $bench = "C:\Repos\Personal\enrich-uvtt\benchmark"
 - In a non-comparison benchmark run, missing battlemat or answer-key files are
   reported as skipped.
 - In a `--compare` run, missing selected art exits `2` rather than silently
-  skipping. Verify `--benchmark` or `ENRICH_UVTT_BENCHMARK` points to the main
+  skipping. Verify `--benchmark` or `MAP_TO_UVTT_BENCHMARK` points to the main
   checkout's `benchmark\` folder containing `manifest.md` and `core\`.
 
 ## 4. Core-battlemat validation findings

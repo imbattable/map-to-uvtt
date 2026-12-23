@@ -3,7 +3,7 @@
 /** The autosaved draft is keyed by battlemat: file name plus pixel size. */
 /** @param {{ name: string, width: number, height: number }} battlemat */
 function key(battlemat) {
-  return `enrich-uvtt:draft:${battlemat.name}:${battlemat.width}x${battlemat.height}`;
+  return `map-to-uvtt:draft:${battlemat.name}:${battlemat.width}x${battlemat.height}`;
 }
 
 let privateDraft = false;

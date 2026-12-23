@@ -1006,7 +1006,9 @@ export function createDraft() {
       if (tool === "split") {
         const [gx, gy] = toGrid(input.x, input.y);
         const wallTarget = selection?.kind === "wall" ? selection : null;
-        const pieces = wallTarget && splitWall(wallTarget.wall, gx, gy);
+        const inRange = candidatesNear(input.x, input.y, input.scale)
+          .some((hit) => hit.kind === "wall" && hit.wall === wallTarget?.wall);
+        const pieces = wallTarget && inRange && splitWall(wallTarget.wall, gx, gy);
         const list = wallTarget?.layer === "structural" ? data.structural : data.outlines;
         const after = wallTarget?.layer === "structural" && pieces
           ? list.flatMap((w) => (w === wallTarget.wall ? pieces : [w]))

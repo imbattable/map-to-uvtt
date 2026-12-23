@@ -165,6 +165,16 @@ Deno.test("dragging a wall point keeps hosted portals on the wall", () => {
   assertEquals(draft.signedOff().portals, false);
 });
 
+Deno.test("split uses the wall pick distance at the current zoom", () => {
+  const draft = createDraft();
+  draft.loadDetected(PPG, detectedFixture());
+  click(draft, at(2, 1));
+  draft.setTool("split");
+  assertEquals(click(draft, at(2, 1.06, { scale: 2 })).changed, false); // 12 screen pixels
+  draft.setTool("split");
+  assertEquals(click(draft, at(2, 1.06)).changed, true); // 6 screen pixels
+});
+
 Deno.test("split wall rejects cuts through a hosted portal and allows cuts outside it", () => {
   const draft = createDraft();
   draft.loadDetected(PPG, {

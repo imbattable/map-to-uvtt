@@ -355,6 +355,19 @@ def test_confirm_grid_shows_spinner_then_walls_step_with_both_layers(
     expect(page.locator("#canvas")).to_have_attribute("data-selected", "structural")
 
 
+@pytest.mark.parametrize("failure", ["network", "non-json"])
+def test_failed_wall_detection_restores_strategy(page: Page, server_url, tmp_path, failure):
+    open_walls_step(page, server_url, tmp_path)
+    if failure == "network":
+        page.route("**/api/redetect-walls", lambda route: route.abort())
+    else:
+        page.route("**/api/redetect-walls", lambda route: route.fulfill(status=500, body="Error"))
+    page.click("#strategy-paired-edges input")
+    expect(page.locator("#spinner")).to_be_hidden()
+    expect(page.locator("#strategy-floor-boundary input")).to_be_checked()
+    expect(page.locator("#status")).to_contain_text("Wall detection failed")
+
+
 def test_switch_wall_strategy_confirms_lost_edits_and_replaces_walls(
     page: Page, server_url: str, tmp_path
 ):
@@ -1859,6 +1872,37 @@ def test_tab_cycles_the_candidates_under_the_cursor(page: Page, server_url: str,
     page.keyboard.press("Tab")
     page.keyboard.press("Tab")
     expect(canvas).to_have_attribute("data-selected", "structural")
+
+
+@pytest.mark.parametrize("control", ["#snap-toggle", "#strategy-floor-boundary input"])
+def test_delete_works_after_checkbox_and_radio_clicks(page: Page, server_url, tmp_path, control):
+    at = open_editor_with_every_feature(page, server_url, tmp_path)
+    page.mouse.click(*at(5.5, 5.5))
+    page.click(control)
+    page.keyboard.press("Delete")
+    expect(page.locator("#canvas")).to_have_attribute("data-lights", "1")
+
+
+def test_only_primary_click_places_a_light(page: Page, server_url, tmp_path):
+    at = open_editor_with_every_feature(page, server_url, tmp_path)
+    page.keyboard.press("l")
+    canvas = page.locator("#canvas")
+    page.mouse.click(*at(4, 4), button="right")
+    page.mouse.click(*at(4, 4), button="middle")
+    expect(canvas).to_have_attribute("data-lights", "2")
+    page.mouse.click(*at(4, 4))
+    expect(canvas).to_have_attribute("data-lights", "3")
+
+
+def test_light_edits_keep_focus_in_the_popup(page: Page, server_url, tmp_path):
+    at = open_editor_with_every_feature(page, server_url, tmp_path)
+    page.mouse.click(*at(5.5, 5.5))
+    page.fill("#light-range", "40")
+    page.keyboard.press("Tab")
+    expect(page.locator("#light-intensity")).to_be_focused()
+    page.fill("#light-intensity", "2")
+    page.click("#light-color")
+    expect(page.locator("#light-color")).to_be_focused()
 
 
 def test_light_popup_sits_beside_the_light_and_edits_in_one_undo_step(

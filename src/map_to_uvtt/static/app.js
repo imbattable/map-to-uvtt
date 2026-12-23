@@ -423,10 +423,12 @@ function renderPopup() {
   }
   const settings = draft.settings();
   const pointCount = sel.kind === "wall" ? draft.pointCount(sel.wall) : 0;
+  /** @param {import("./draft.js").Light} light */
+  const lightKey = (light) => JSON.stringify([light, settings.target, settings.feetPerSquare]);
   const key = sel.kind === "wall"
     ? `wall:${sel.layer}:${pointCount}`
     : sel.kind === "light"
-    ? JSON.stringify([sel.light, settings.target, settings.feetPerSquare])
+    ? lightKey(sel.light)
     : JSON.stringify([sel.portal, draft.portalHost(sel.portal)]);
   if (key !== popupKey || popup.hidden) {
     popupKey = key;
@@ -446,7 +448,11 @@ function renderPopup() {
       const light = sel.light;
       fillLightPopup(popupForm, light, settings, {
         onEdit: (patch) => draft.editLight(light, patch),
-        onAfterEdit: refreshAll,
+        onAfterEdit: () => {
+          // The form already shows this edit. Keep its fields for the next focus event.
+          popupKey = lightKey(light);
+          refreshAll();
+        },
         onDelete: () => {
           if (draft.deleteSelection()) refreshAll();
         },
@@ -645,7 +651,7 @@ async function switchStrategy(strategy) {
   try {
     const { ok, body: result, error } = reply;
     if (!ok) {
-      status.textContent = error ?? "Detection failed.";
+      status.textContent = error ?? "Wall detection failed.";
       syncDraftChrome();
       return;
     }
@@ -852,7 +858,7 @@ window.addEventListener("keydown", (e) => {
     travel(redoKey ? "redo" : "undo");
     return;
   }
-  if (target instanceof HTMLInputElement || modified || e.altKey || !draft.hasDraft()) return;
+  if (modified || e.altKey || !draft.hasDraft()) return;
   if (e.key === "Tab") {
     if (draft.tool() === "select" && cursorAt) {
       e.preventDefault();
@@ -894,6 +900,7 @@ canvas.addEventListener("dblclick", () => {
 });
 
 canvas.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
   canvas.setPointerCapture(e.pointerId);
   const { x, y } = imagePoint(e);
   draft.pointerDown({ x, y, clientX: e.clientX, clientY: e.clientY, scale: view.scale });
@@ -916,6 +923,7 @@ canvas.addEventListener("pointermove", showCursorReadout);
 canvas.addEventListener("pointermove", (e) => refreshSnap(e.altKey));
 
 canvas.addEventListener("pointerup", (e) => {
+  if (!pointerDown) return;
   pointerDown = false;
   const result = draft.pointerUp(pointerInput(e));
   if (result.changed) {

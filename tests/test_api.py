@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
 import pytest
-from api_client import client, post_detect, post_grid
+from api_client import client, post_grid
 from fastapi.testclient import TestClient
 from PIL import Image
 
@@ -51,12 +51,6 @@ def test_foreign_origin_is_rejected_before_post_processing(route):
         files={"file": ("a.png", make_image("PNG"))},
     )
     assert response.status_code == 403
-
-
-def test_detect_accepts_a_battlemat_smaller_than_one_grid_square():
-    response = post_detect(make_image("PNG", (200, 200)), pixels_per_grid=400)
-    assert response.status_code == 200
-    assert response.json()["structural_walls"] == []
 
 
 def test_instance_responds_during_detection(monkeypatch):

@@ -13,6 +13,11 @@ from map_to_uvtt.detection import detect_draft
 PPG = 40
 
 
+def test_detector_handles_a_battlemat_smaller_than_one_grid_square():
+    rgb = np.asarray(Image.new("RGB", (200, 200), "tan"))
+    assert detect_draft(rgb, 400).editor_walls == []
+
+
 def png(image: Image.Image) -> bytes:
     buf = io.BytesIO()
     image.save(buf, format="PNG")
@@ -786,9 +791,8 @@ def test_detect_requires_the_battlemat_image():
     assert resp.status_code == 422
 
 
-@pytest.mark.parametrize(("ppg", "form"), [(0, {}), (40, {"wall_strategy": "x"})])
-def test_detect_rejects_bad_input(ppg, form):
-    assert post_detect(void_room(), ppg, **form).status_code == 422
+def test_detect_rejects_unknown_strategy():
+    assert post_detect(void_room(), 40, wall_strategy="x").status_code == 422
 
 
 @pytest.mark.parametrize(

@@ -1,11 +1,13 @@
 import io
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 import pytest
-from api_client import client, post_grid
+from api_client import client, post_detect, post_grid
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from map_to_uvtt.app import create_app
+from map_to_uvtt.app import create_app, detect_draft
 
 
 def make_image(fmt: str, size: tuple[int, int] = (64, 48)) -> bytes:
@@ -35,6 +37,50 @@ def test_grid_call_rejects_non_image():
 
 def test_grid_call_rejects_unsupported_format():
     assert post_grid(make_image("GIF"), "a.gif").status_code == 400
+
+
+@pytest.mark.parametrize("route", ["grid", "detect", "redetect-walls", "export", "launch"])
+def test_foreign_origin_is_rejected_before_post_processing(route):
+    api = client()
+    response = api.post(
+        f"/api/{route}",
+        headers={
+            "Origin": "https://evil.example",
+            "X-Map-To-Uvtt-Instance": api.get("/api/instance").json()["identity"],
+        },
+        files={"file": ("a.png", make_image("PNG"))},
+    )
+    assert response.status_code == 403
+
+
+def test_detect_accepts_a_battlemat_smaller_than_one_grid_square():
+    response = post_detect(make_image("PNG", (200, 200)), pixels_per_grid=400)
+    assert response.status_code == 200
+    assert response.json()["structural_walls"] == []
+
+
+def test_instance_responds_during_detection(monkeypatch):
+    started, resume = Event(), Event()
+
+    def paused_detection(*args):
+        started.set()
+        assert resume.wait(5)
+        return detect_draft(*args)
+
+    monkeypatch.setattr("map_to_uvtt.app.detect_draft", paused_detection)
+    with client() as api, ThreadPoolExecutor() as pool:
+        detection = pool.submit(
+            api.post,
+            "/api/detect",
+            files={"file": ("a.png", make_image("PNG", (200, 200)))},
+            data={"pixels_per_grid": "40"},
+        )
+        try:
+            assert started.wait(5)
+            assert api.get("/api/instance").json()["identity"]
+        finally:
+            resume.set()
+        assert detection.result().status_code == 200
 
 
 def test_server_keeps_no_battlemat_between_calls():

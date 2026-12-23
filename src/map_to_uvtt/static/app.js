@@ -1,13 +1,13 @@
 // @ts-check
 
-import { detect, detectGrid, launchBattlemat, redetectWalls } from "./api.js";
-import { clearDraft, loadDraft, saveDraft, selectDraft } from "./autosave.js";
+import * as server from "./api.js";
 import { CATEGORIES, DRAWN, createDraft, visibleSection } from "./draft.js";
 import { setupExport } from "./export.js";
 import { el, fillWallPopup } from "./fields.js";
 import { setupGridStep } from "./grid_step.js";
 import { setupInventory } from "./inventory.js";
 import { drawLights, fillLightPopup } from "./lights.js";
+import { createOpenBattlemat } from "./open_battlemat.js";
 import { drawPortals, fillPortalPopup } from "./portals.js";
 
 /** @typedef {import("./draft.js").Wall} Wall */
@@ -38,8 +38,13 @@ const ctx = /** @type {CanvasRenderingContext2D} */ (canvas.getContext("2d"));
 const HANDLE_PX = 6;
 const HOVER_COLOR = "#ffffff";
 
-/** @type {{ file: Blob, image: HTMLImageElement, width: number, height: number, gridSizes: number[] } | null} */
-let battlemat = null;
+const mat = createOpenBattlemat({
+  server,
+  decode: decodeImage,
+  shared: () => localStorage,
+  local: () => sessionStorage,
+  request: (name, use) => navigator.locks.request(name, { ifAvailable: true }, (lock) => use(!!lock)),
+});
 const view = { x: 0, y: 0, scale: 1 };
 /** @type {Selection | null} */
 let hovered = null;
@@ -94,7 +99,7 @@ function hintFor({ tool, selected, drawingPoints, portalEnds }) {
 }
 
 const grid = setupGridStep({
-  getBattlematSize: () => battlemat,
+  getBattlematSize: mat.current,
   onPreview: (size) => {
     draft.setPixelsPerGrid(size);
     canvas.dataset.grid = String(size);
@@ -105,8 +110,8 @@ const grid = setupGridStep({
 
 const exporter = setupExport({
   draft,
-  getImage: () => /** @type {NonNullable<typeof battlemat>} */ (battlemat).file,
-  getName: () => stage.dataset.battlemat ?? "battlemat",
+  exportUvtt: mat.exportUvtt,
+  getName: () => mat.current()?.name ?? "battlemat",
   onTargetChange: (target) => {
     draft.setExportTarget(target);
     saveNow();
@@ -126,7 +131,7 @@ const inventory = setupInventory(el("inventory", HTMLElement), {
   onHover: (target) => {
     if (target === hovered) return;
     hovered = target;
-    if (battlemat) draw();
+    if (mat.current()) draw();
   },
 });
 
@@ -138,14 +143,9 @@ const layerBoxes = {
 };
 const showWalls = el("show-walls", HTMLInputElement);
 
-function battlematKey() {
-  const name = stage.dataset.battlemat ?? "battlemat";
-  return { name, width: battlemat?.width ?? 0, height: battlemat?.height ?? 0 };
-}
-
 function saveNow() {
   const state = draft.toAutosave();
-  if (battlemat && state) saveDraft(battlematKey(), state);
+  if (state) mat.save(state);
 }
 
 function syncSettingInputs() {
@@ -511,6 +511,7 @@ function draw() {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
+  const battlemat = mat.current();
   if (!battlemat) return;
   ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.x, dpr * view.y);
   ctx.drawImage(battlemat.image, 0, 0);
@@ -539,6 +540,7 @@ function draw() {
 }
 
 function fit() {
+  const battlemat = mat.current();
   if (!battlemat) return;
   view.scale = Math.min(canvas.clientWidth / battlemat.width, canvas.clientHeight / battlemat.height, 1);
   view.x = (canvas.clientWidth - battlemat.width * view.scale) / 2;
@@ -557,33 +559,41 @@ function resetViewDraft(keepHistory = false) {
   syncHistory();
 }
 
-/**
- * @param {Blob} file
- * @param {string} name
- * @param {{ width: number, height: number, size: number | null, runnersUp: number[] }} detected
- */
-async function showBattlemat(file, name, detected) {
+/** @param {Blob} file */
+async function decodeImage(file) {
   const image = new Image();
   const url = URL.createObjectURL(file);
   image.src = url;
   try {
     await image.decode();
+    return image;
   } finally {
     URL.revokeObjectURL(url);
   }
-  const gridSizes = detected.size === null ? [] : [detected.size, ...detected.runnersUp];
-  await selectDraft({ name, width: detected.width, height: detected.height });
-  battlemat = { file, image, width: detected.width, height: detected.height, gridSizes };
+}
+
+/** @param {File | Promise<File | null>} file */
+async function openBattlemat(file) {
+  const result = await mat.open(file);
+  if (!result) return;
+  if (result.error) {
+    status.textContent = result.error;
+    return;
+  }
+  const battlemat = mat.current();
+  if (!battlemat) return;
+  const { name, width, height } = battlemat;
+  spinner.close();
+  exporter.close();
   stage.dataset.battlemat = name;
-  status.textContent = `${name} (${detected.width}×${detected.height})`;
+  status.textContent = `${name} (${width}×${height})`;
   hint.hidden = true;
   resetViewDraft();
   draft.resetSettings();
   syncSettingInputs();
   fit();
-  if (battlemat) grid.show(battlemat.gridSizes);
-  const saved = loadDraft(battlematKey());
-  if (draft.loadSaved(saved)) {
+  grid.show(battlemat.gridSizes);
+  if (draft.loadSaved(result.saved)) {
     grid.setConfirmed(draft.pixelsPerGrid());
     syncSettingInputs();
     showEditor(true);
@@ -591,24 +601,14 @@ async function showBattlemat(file, name, detected) {
   }
 }
 
-/** @param {File} file */
-async function openBattlemat(file) {
-  const { ok, body, error } = await detectGrid(file);
-  if (!ok) {
-    status.textContent = error ?? "Could not open file.";
-    return;
-  }
-  await showBattlemat(file, file.name, body);
-}
-
 /** @param {number} size */
 async function runDetection(size) {
-  if (!battlemat) return;
   const previous = draft.data();
   spinner.showModal();
+  const reply = await mat.detect(size, previous?.strategyUsed ?? null);
+  if (!reply) return;
   try {
-    const { ok, body: result, error } = await detect(battlemat.file, size, previous?.strategyUsed ?? null)
-      .catch(() => ({ ok: false, body: null, error: null }));
+    const { ok, body: result, error } = reply;
     if (!ok) {
       status.textContent = error ?? "Detection failed.";
       if (previous) grid.setConfirmed(draft.pixelsPerGrid());
@@ -640,9 +640,10 @@ async function switchStrategy(strategy) {
     }
   }
   spinner.showModal();
+  const reply = await mat.redetectWalls(draft.pixelsPerGrid(), strategy);
+  if (!reply) return;
   try {
-    if (!battlemat) return;
-    const { ok, body: result, error } = await redetectWalls(battlemat.file, draft.pixelsPerGrid(), strategy);
+    const { ok, body: result, error } = reply;
     if (!ok) {
       status.textContent = error ?? "Detection failed.";
       syncDraftChrome();
@@ -685,6 +686,7 @@ function refreshSnap(altKey) {
 
 /** @param {PointerEvent} e */
 function showCursorReadout(e) {
+  const battlemat = mat.current();
   const { x, y } = imagePoint(e);
   const draggedOffCanvas = canvas.hasPointerCapture(e.pointerId) &&
     document.elementFromPoint(e.clientX, e.clientY) !== canvas;
@@ -780,14 +782,15 @@ discardButton.addEventListener("click", () => {
   if (!confirm("Discard the draft, all edits, and all sign-offs, and start over?")) return;
   draft.resetSettings();
   syncSettingInputs();
-  if (battlemat) clearDraft(battlematKey());
+  mat.clear();
   resetViewDraft();
   delete canvas.dataset.draft;
-  if (battlemat) grid.show(battlemat.gridSizes);
+  grid.show(mat.current()?.gridSizes ?? []);
 });
 
 fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
+  fileInput.value = "";
   if (file) void openBattlemat(file);
 });
 
@@ -832,7 +835,7 @@ deletePointButton.addEventListener("click", () => {
 const TOOL_KEYS = { v: "select", w: "wall", p: "portal", l: "light" };
 
 window.addEventListener("keydown", (e) => {
-  if (spinner.open) return;
+  if (spinner.open || exporter.isOpen()) return;
   const target = e.target;
   if (target instanceof HTMLInputElement && ["text", "number"].includes(target.type)) return;
   const key = e.key.toLowerCase();
@@ -970,5 +973,4 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted) connectTab();
 });
 
-const launched = await launchBattlemat();
-if (launched) await openBattlemat(launched);
+await openBattlemat(server.launchBattlemat());

@@ -28,7 +28,7 @@ main checkout's benchmark root as described in `docs/benchmark-validation.md`.
 3. **Pair image and key.** Select the unobstructed playable image matching the
    key. Prefer shipped UVTT/DD2VTT. For Foundry, convert a copy only when the
    scene's grid, offsets, floor and geometry map unambiguously to UVTT. Record
-   transformations and omissions. Ground truth comes from the source, never
+   transformations and omissions. The answer key comes from the source, never
    detector output. Block lossy or uncertain gameplay geometry.
 4. **Validate geometry.** Decode the image and parse the key with `_load_key`.
    Check positive finite grid dimensions, consistent horizontal and vertical

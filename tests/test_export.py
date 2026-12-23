@@ -8,6 +8,7 @@ from api_client import post_export
 from PIL import Image
 
 from map_to_uvtt import export as export_module
+from map_to_uvtt.battlemat import load_battlemat
 from map_to_uvtt.export import ExportBlocked, build_uvtt
 
 WALL = [[1, 1], [5, 1], [5, 4]]
@@ -24,9 +25,7 @@ def build(
 ):
     data = data if data is not None else image_bytes(fmt, size)
     return build_uvtt(
-        image_data=data,
-        width=size[0],
-        height=size[1],
+        battlemat=load_battlemat("mat", data),
         pixels_per_grid=ppg,
         structural_walls=[WALL] if walls is None else walls,
         object_outlines=outlines or [],
@@ -192,9 +191,7 @@ def test_smoke_windows_note_counts_windows_and_only_appears_with_windows():
 
     def notes(portals, target: Literal["smoke", "foundry"] = "smoke"):
         return build_uvtt(
-            image_data=image_bytes("PNG"),
-            width=400,
-            height=300,
+            battlemat=load_battlemat("mat", image_bytes("PNG")),
             pixels_per_grid=50,
             structural_walls=[WALL],
             object_outlines=[],

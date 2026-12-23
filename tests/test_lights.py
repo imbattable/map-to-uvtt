@@ -4,6 +4,7 @@ import pytest
 from api_client import post_detect, post_export
 from PIL import Image, ImageDraw
 
+from map_to_uvtt.battlemat import load_battlemat
 from map_to_uvtt.export import build_uvtt
 
 PPG = 40
@@ -32,9 +33,7 @@ def detect(data: bytes) -> dict:
 
 def export(lights, **extra):
     return build_uvtt(
-        image_data=png(Image.new("RGB", (400, 300), "tan")),
-        width=400,
-        height=300,
+        battlemat=load_battlemat("mat", png(Image.new("RGB", (400, 300), "tan"))),
         pixels_per_grid=50,
         structural_walls=[WALL],
         object_outlines=[],

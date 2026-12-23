@@ -5,15 +5,11 @@ Launch images stay read-only and separate from the editable drafts.
 """
 
 import asyncio
-import io
 import secrets
-from dataclasses import dataclass
-from functools import cached_property
 from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated
 
-import numpy as np
 from fastapi import (
     FastAPI,
     Form,
@@ -25,32 +21,25 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field, ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from map_to_uvtt.battlemat import (
+    Battlemat,
+    InvalidBattlemat,
+    LaunchImage,
+    load_battlemat,
+    read_file,
+    read_path,
+    read_stream,
+)
 from map_to_uvtt.detection import WallStrategy, detect_draft, detect_grid, detect_lights
 from map_to_uvtt.export import FEET_PER_SQUARE, ExportBlocked, Target, build_uvtt
 
 STATIC_DIR = Path(__file__).parent / "static"
 VERSION = version("map-to-uvtt")
-MEDIA_TYPES = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
 
-PixelsPerGrid = Annotated[float, Form(gt=0)]
-
-
-@dataclass(frozen=True)
-class Battlemat:
-    name: str
-    data: bytes
-    media_type: str
-    width: int
-    height: int
-
-    @cached_property
-    def rgb(self) -> np.ndarray:
-        with Image.open(io.BytesIO(self.data)) as image:
-            return np.asarray(image.convert("RGB"))
+PixelsPerGrid = Annotated[float, Form()]
 
 
 class ExportFeature(BaseModel):
@@ -72,7 +61,7 @@ class ExportLight(BaseModel):
 
 
 class ExportRequest(BaseModel):
-    pixels_per_grid: float = Field(gt=0)
+    pixels_per_grid: float
     lights: list[ExportLight] = []
     structural_walls: list[ExportFeature]
     object_outlines: list[ExportFeature]
@@ -100,29 +89,15 @@ def draft_portal(portal: dict) -> dict:
     }
 
 
-def load_battlemat(name: str, data: bytes) -> Battlemat:
-    try:
-        with Image.open(io.BytesIO(data)) as image:
-            fmt = image.format or ""
-            width, height = image.size
-    except (UnidentifiedImageError, OSError) as exc:
-        raise ValueError("Not a readable image file.") from exc
-    if fmt not in MEDIA_TYPES:
-        raise ValueError("Battlemat must be a PNG, JPG, or WebP image.")
-    return Battlemat(name, data, MEDIA_TYPES[fmt], width, height)
-
-
 def read_battlemat(file: UploadFile) -> Battlemat:
-    try:
-        return load_battlemat(file.filename or "battlemat", file.file.read())
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return load_battlemat(file.filename or "battlemat", read_file(file.file))
 
 
 def detect_wall_layers(
     battlemat: Battlemat, ppg: float, strategy: WallStrategy | None
 ) -> tuple[dict, WallStrategy, WallStrategy]:
     """Walls, object outlines, and portals in draft form, plus the auto-picked and used strategy."""
+    battlemat.validate_grid(ppg)
     draft = detect_draft(battlemat.rgb, ppg, strategy)
     layers = {
         "structural_walls": [draft_wall(w) for w in draft.editor_walls],
@@ -140,10 +115,10 @@ class EditorTabs:
         self.active: dict[str, int] = {}
         self.connected = False
         self.closed = asyncio.Event()
-        self.images: dict[str, Battlemat] = {}
+        self.images: dict[str, LaunchImage] = {}
         self.identity = secrets.token_hex()
 
-    def register(self, image: Battlemat | None, *, initial: bool = False) -> str:
+    def register(self, image: LaunchImage | None, *, initial: bool = False) -> str:
         key = "" if initial and not image else secrets.token_urlsafe()
         if image:
             self.images[key] = image
@@ -186,6 +161,10 @@ class EditorTabs:
 def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = None) -> FastAPI:
     app = FastAPI()
 
+    @app.exception_handler(InvalidBattlemat)
+    async def invalid_battlemat(request: Request, exc: InvalidBattlemat):
+        return JSONResponse({"detail": str(exc)}, status_code=400)
+
     @app.middleware("http")
     async def check_origin(request: Request, call_next):
         if request.method == "POST":
@@ -200,7 +179,7 @@ def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = Non
     editor = tabs or EditorTabs(15)
     app.websocket("/api/tab")(editor.watch)
     launch = (
-        load_battlemat(battlemat_path.name, battlemat_path.read_bytes())
+        load_battlemat(battlemat_path.name, read_path(battlemat_path)).source
         if battlemat_path is not None
         else None
     )
@@ -213,15 +192,12 @@ def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = Non
     async def new_launch(request: Request, name: str | None = None):
         if request.headers.get("x-map-to-uvtt-instance") != editor.identity:
             raise HTTPException(403, "Invalid editor instance.")
-        try:
-            image = (
-                await asyncio.to_thread(load_battlemat, name, await request.body())
-                if name
-                else None
-            )
-        except ValueError as exc:
-            raise HTTPException(400, str(exc)) from exc
-        return {"id": editor.register(image)}
+        image = (
+            await asyncio.to_thread(load_battlemat, name, await read_stream(request.stream()))
+            if name
+            else None
+        )
+        return {"id": editor.register(image.source if image else None)}
 
     @app.get("/api/launch")
     def get_launch(tab: str | None = None) -> dict:
@@ -238,8 +214,7 @@ def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = Non
     @app.post("/api/grid")
     def grid(file: UploadFile) -> dict:
         battlemat = read_battlemat(file)
-        with Image.open(io.BytesIO(battlemat.data)) as image:
-            top, runners_up = detect_grid(image)
+        top, runners_up = detect_grid(battlemat.image)
         return {
             "width": battlemat.width,
             "height": battlemat.height,
@@ -281,9 +256,7 @@ def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = Non
         battlemat = read_battlemat(file)
         try:
             result = build_uvtt(
-                image_data=battlemat.data,
-                width=battlemat.width,
-                height=battlemat.height,
+                battlemat=battlemat,
                 pixels_per_grid=request.pixels_per_grid,
                 structural_walls=[[list(p) for p in w.points] for w in request.structural_walls],
                 object_outlines=[[list(p) for p in o.points] for o in request.object_outlines],

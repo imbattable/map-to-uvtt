@@ -38,6 +38,13 @@ If the browser does not connect within 60 seconds, start the editor again.
 
 ## Create a UVTT file
 
+Use a battlemat of at most 100 MB and 100 megapixels. Neither edge can exceed
+16,383 pixels. The editor uses the image's EXIF orientation. If this swaps
+the width and height, the editor cannot find drafts saved before this change.
+
+At least one grid square must fit in the image. If detection would exceed
+100 megapixels at 40 pixels per square, choose a larger grid size.
+
 1. Drop a battlemat into the editor or use the **Battlemat** file picker.
 2. Choose a grid size or enter the number of pixels per square. Select
    **Confirm grid** to detect walls, portals and lights.

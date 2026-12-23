@@ -288,13 +288,12 @@ Deno.test("undo and redo restore state, re-select changed feature, and cap at 10
   assertEquals(count, 100);
 });
 
-Deno.test("loadSaved migrates legacy detector-only autosaves without reinterpreting edited or signed-off ones", () => {
+Deno.test("loadSaved restores walls as saved and reads options only from settings", () => {
   const draft = createDraft();
   assertEquals(draft.loadSaved(null), false);
   assertEquals(draft.loadSaved({ pixelsPerGrid: 0, draft: {} }), false);
 
-  // Legacy detector-only save without wallFormat gets joined and inherits outlinesAsWalls
-  const legacyDetector = {
+  const saved = {
     pixelsPerGrid: PPG,
     outlinesAsWalls: true,
     signedOff: { walls: false, portals: false, lights: false },
@@ -307,44 +306,11 @@ Deno.test("loadSaved migrates legacy detector-only autosaves without reinterpret
       strategyUsed: "floor-boundary",
     },
   };
-  assertEquals(draft.loadSaved(legacyDetector), true);
-  assertEquals(draft.data()?.structural.length, 1, "legacy detector walls joined at portal");
+  assertEquals(draft.loadSaved(saved), true);
+  assertEquals(draft.data()?.structural, detectedFixture().structural_walls);
+  assertEquals(draft.settings().outlinesAsWalls, false);
+  assertEquals(draft.loadSaved({ ...saved, settings: { outlinesAsWalls: true } }), true);
   assertEquals(draft.settings().outlinesAsWalls, true);
-
-  // Unsigned legacy save with a GM-edited wall is NOT re-joined
-  const legacyEditedUnsigned = {
-    pixelsPerGrid: PPG,
-    signedOff: { walls: false, portals: false, lights: false },
-    draft: {
-      structural: [
-        { points: [[1, 1], [3, 1]], source: "detector" },
-        { points: [[4, 1], [7, 1]], source: "gm-edited" },
-      ],
-      outlines: [],
-      portals: detectedFixture().portals,
-      lights: [],
-      autoStrategy: "floor-boundary",
-      strategyUsed: "floor-boundary",
-    },
-  };
-  assertEquals(draft.loadSaved(legacyEditedUnsigned), true);
-  assertEquals(draft.data()?.structural.length, 2, "unsigned GM-edited legacy walls preserved as-is");
-
-  // Detector-only legacy save with walls already signed off is NOT re-joined
-  const legacySignedOff = {
-    pixelsPerGrid: PPG,
-    signedOff: { walls: true, portals: false, lights: false },
-    draft: {
-      structural: detectedFixture().structural_walls,
-      outlines: [],
-      portals: detectedFixture().portals,
-      lights: [],
-      autoStrategy: "floor-boundary",
-      strategyUsed: "floor-boundary",
-    },
-  };
-  assertEquals(draft.loadSaved(legacySignedOff), true);
-  assertEquals(draft.data()?.structural.length, 2, "signed-off legacy walls preserved as-is");
 });
 
 Deno.test("drawing wall snaps to existing point unless Alt skips snapping", () => {

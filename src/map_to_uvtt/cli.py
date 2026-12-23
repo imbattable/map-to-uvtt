@@ -14,7 +14,8 @@ from urllib.parse import urlencode
 
 import uvicorn
 
-from map_to_uvtt.app import VERSION, EditorTabs, create_app, load_battlemat
+from map_to_uvtt.app import VERSION, EditorTabs, create_app
+from map_to_uvtt.battlemat import load_battlemat, read_path
 
 HOST = "127.0.0.1"
 START_TIMEOUT = 60
@@ -41,6 +42,7 @@ def open_editor(url: str, manual: bool):
 
 
 def reuse(port: int, path: Path | None, manual: bool):
+    data = read_path(path) if path else b""
     conflict = f"Port {port} is in use. Close the other application or use --port."
     connection = HTTPConnection(HOST, port, timeout=5)
     try:
@@ -59,7 +61,7 @@ def reuse(port: int, path: Path | None, manual: bool):
         connection.request(
             "POST",
             "/api/launch" + query,
-            path.read_bytes() if path else b"",
+            data,
             {"X-Map-To-Uvtt-Instance": identity},
         )
         response = connection.getresponse()
@@ -77,7 +79,7 @@ def reuse(port: int, path: Path | None, manual: bool):
 async def serve(listener: socket.socket, path: Path | None, manual: bool) -> None:
     port = listener.getsockname()[1]
     tabs = EditorTabs(CLOSE_DELAY, START_TIMEOUT)
-    image = load_battlemat(path.name, path.read_bytes()) if path else None
+    image = load_battlemat(path.name, read_path(path)).source if path else None
     app = create_app(tabs=tabs)
     config = uvicorn.Config(app, log_config=None, access_log=False, ws="websockets-sansio")
     server = uvicorn.Server(config)

@@ -20,8 +20,7 @@ def _profile_scores(profile: np.ndarray, sizes: list[int]) -> dict[int, float]:
     ac = np.correlate(p, p, "full")[n - 1 :] / n
     scores = {}
     for size in sizes:
-        # AutoGrid's template idea: .scratch/detection-quality/research/autowall-review.md §5.7
-        # Match all repeats against a unit-length template. Multiples miss peaks;
+        # As in AutoGrid, match repeats against a unit-length template. Multiples miss peaks;
         # divisors spread their weight across unsupported repeats.
         repeats = ac[size::size]
         scores[size] = float(repeats.sum() / np.sqrt(len(repeats)))

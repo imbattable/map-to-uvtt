@@ -1,13 +1,12 @@
 """Export validator: builds a UVTT file that satisfies the cross-importer checklist."""
 
 import base64
-import io
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from PIL import Image
+from map_to_uvtt.battlemat import Battlemat
 
 Target = Literal["smoke", "foundry"]
 
@@ -166,20 +165,9 @@ def _uvtt_portals(portals: Sequence[dict], w: float, h: float) -> tuple[list[dic
     return out, changed
 
 
-def _embed_image(data: bytes) -> bytes:
-    with Image.open(io.BytesIO(data)) as image:
-        if image.format in ("PNG", "WEBP"):
-            return data
-        buf = io.BytesIO()
-        image.convert("RGB").save(buf, format="WEBP", quality=90)
-        return buf.getvalue()
-
-
 def build_uvtt(
     *,
-    image_data: bytes,
-    width: int,
-    height: int,
+    battlemat: Battlemat,
     pixels_per_grid: float,
     structural_walls: Sequence[Sequence[Sequence[float]]],
     object_outlines: Sequence[Sequence[Sequence[float]]],
@@ -195,9 +183,10 @@ def build_uvtt(
         structural_walls = [*structural_walls, *object_outlines]
         object_outlines = []
     fixes: list[dict] = []
-    ppg = round(pixels_per_grid)
+    ppg = battlemat.export_grid(pixels_per_grid)
     if ppg != pixels_per_grid:
         fixes.append({"fix": "pixels per grid rounded to a whole number", "count": 1})
+    width, height = battlemat.image.size
     map_w, map_h = width / ppg, height / ppg
 
     walls, wall_changes = _clip_all(structural_walls, map_w, map_h)
@@ -217,7 +206,7 @@ def build_uvtt(
     if rounded:
         fixes.append({"fix": "light range rounded to a whole number of feet", "count": rounded})
 
-    embedded = _embed_image(image_data)
+    embedded = battlemat.embedded_image()
     warnings = []
     if len(embedded) > MAX_BYTES:
         warnings.append(

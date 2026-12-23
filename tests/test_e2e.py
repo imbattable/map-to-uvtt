@@ -2566,41 +2566,6 @@ def test_a_portal_across_a_corner_is_freestanding_and_cuts_nothing(
     assert walls_of(download_uvtt(page)) == WHOLE
 
 
-def test_an_autosave_from_before_portals_cut_walls_is_joined_when_restored(
-    page: Page, server_url: str, tmp_path
-):
-    portal = {
-        "position": [4, 1],
-        "bounds": [[3, 1], [5, 1]],
-        "rotation": 0,
-        "closed": True,
-        "freestanding": False,
-        "source": "detector",
-    }
-    ring_cut_at_the_door = [[5, 1], [7, 1], [7, 5], [1, 5], [1, 1], [3, 1]]
-    path = tmp_path / "crypt.png"
-    Image.new("RGB", (400, 400)).save(path)
-    page.goto(server_url)
-    page.evaluate(
-        "save => localStorage.setItem('map-to-uvtt:draft:crypt.png:400x400', JSON.stringify(save))",
-        {
-            "pixelsPerGrid": 50,
-            "draft": {
-                "structural": [{"points": ring_cut_at_the_door, "source": "detector"}],
-                "outlines": [],
-                "portals": [portal],
-                "autoStrategy": "floor-boundary",
-                "strategyUsed": "floor-boundary",
-            },
-        },
-    )
-    page.set_input_files("#file", str(path))
-    expect(page.locator("#canvas")).to_have_attribute("data-portals", "1")
-    parsed = download_uvtt(page)
-    assert walls_of(parsed) == [[(x, y) for x, y in ring_cut_at_the_door]]
-    assert parsed["portals"][0]["freestanding"] is False
-
-
 def test_splitting_a_wall_inside_a_portal_is_refused_and_leaves_the_portal_on_its_wall(
     page: Page, server_url: str, tmp_path
 ):

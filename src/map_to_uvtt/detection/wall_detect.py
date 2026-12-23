@@ -338,7 +338,10 @@ def _floor_features(
     dist = np.linalg.norm(lab - void, axis=2)
     # anchor on the typical interior colour, not Otsu: bright wall-tops and objects skew a split
     inner = dist[bw * 4 : -bw * 4, bw * 4 : -bw * 4]
-    med = float(np.median(inner[inner > np.percentile(inner, 30)]))
+    if not inner.size:
+        inner = dist
+    samples = inner[inner > np.percentile(inner, 30)]
+    med = float(np.median(samples)) if samples.size else float(inner.max())
     floor = (dist > 0.5 * med).astype(np.uint8)
     size = max(3, int(0.3 * work_ppg)) | 1
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))

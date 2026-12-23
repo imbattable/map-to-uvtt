@@ -14,6 +14,7 @@ from map_to_uvtt.geometry import Polyline as Polyline
 from map_to_uvtt.geometry import Segment as Segment
 
 ROUND = 6
+MAX_WORK_PPG = 40
 Crossing = Callable[[Segment], bool]
 WallStrategy = Literal["floor-boundary", "paired-edges"]
 
@@ -40,7 +41,9 @@ def dist_to_segment(p: Point, seg: Segment) -> float:
     return math.dist(p, closest_point(p, seg))
 
 
-def resize_to_ppg(rgb: np.ndarray, ppg: float, target: int) -> tuple[np.ndarray, int]:
+def resize_to_ppg(
+    rgb: np.ndarray, ppg: float, target: int = MAX_WORK_PPG
+) -> tuple[np.ndarray, int]:
     """Scale an RGB battlemat image to a target pixels-per-grid resolution."""
     scale = target / ppg
     return cv2.resize(rgb, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA), target

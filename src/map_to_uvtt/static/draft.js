@@ -883,6 +883,7 @@ export function createDraft() {
     redo: () => travel("redo"),
 
     // --- Pointer gestures (zero DOM types) ---
+    finishDrag: commitActiveDrag,
     /** @param {{ x: number, y: number, clientX: number, clientY: number, scale: number }} input */
     pointerDown(input) {
       suppressPointerUp = false;

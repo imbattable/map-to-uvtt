@@ -1904,6 +1904,24 @@ def test_only_primary_click_places_a_light(page: Page, server_url, tmp_path):
     expect(canvas).to_have_attribute("data-lights", "3")
 
 
+def test_cancelled_press_cannot_place_a_light(page: Page, server_url, tmp_path):
+    at = open_editor_with_every_feature(page, server_url, tmp_path)
+    page.keyboard.press("l")
+    canvas = page.locator("#canvas")
+    x, y = at(4, 4)
+    page.mouse.move(x, y)
+    page.mouse.down()
+    canvas.dispatch_event("pointercancel", {"pointerId": 1})
+    page.mouse.up()
+    page.mouse.click(x, y, button="right")
+    expect(canvas).to_have_attribute("data-lights", "2")
+    page.mouse.down()
+    canvas.dispatch_event("pointerup", {"pointerId": 2, "clientX": x, "clientY": y})
+    expect(canvas).to_have_attribute("data-lights", "2")
+    page.mouse.up()
+    expect(canvas).to_have_attribute("data-lights", "3")
+
+
 def test_light_edits_keep_focus_in_the_popup(page: Page, server_url, tmp_path):
     at = open_editor_with_every_feature(page, server_url, tmp_path)
     page.mouse.click(*at(5.5, 5.5))

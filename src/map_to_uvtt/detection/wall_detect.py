@@ -701,7 +701,7 @@ def _contradicts_band(
 
 def paired_edges(rgb: np.ndarray, ppg: float) -> list[WallBand]:
     """Centrelines and thicknesses of bands between parallel edges 0.1-0.5 grid apart."""
-    img, work_ppg = resize_to_ppg(rgb, ppg, 40)
+    img, work_ppg = resize_to_ppg(rgb, ppg)
     lab = cv2.cvtColor(img, cv2.COLOR_RGB2LAB)
     gray = cv2.cvtColor(cv2.GaussianBlur(img, (0, 0), 1.0), cv2.COLOR_RGB2GRAY)
     detected = cv2.createLineSegmentDetector().detect(gray)[0]

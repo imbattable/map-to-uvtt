@@ -8,6 +8,8 @@ import math
 import cv2
 import numpy as np
 
+from map_to_uvtt.detection.common import resize_to_ppg
+
 DEFAULT_RANGE = 8
 DEFAULT_INTENSITY = 1
 DEFAULT_COLOR = "ffffb450"
@@ -27,9 +29,7 @@ def new_light(x: float, y: float) -> dict:
 
 def detect_lights(rgb: np.ndarray, ppg: float) -> list[dict]:
     """Bright, saturated, warm blobs up to ~half a cell across; nearby blobs merge into one."""
-    g = 40
-    scale = g / ppg
-    img = cv2.resize(rgb, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    img, g = resize_to_ppg(rgb, ppg)
     hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
     h, s, v = (hsv[..., i].astype(int) for i in range(3))
     flame = ((h <= 35) & (s >= 110) & (v >= 215)) | ((v >= 250) & (s >= 50) & (h <= 40))

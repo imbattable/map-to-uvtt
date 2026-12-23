@@ -204,7 +204,7 @@ def _wood_portals(
     void_runs: list[Polyline] | None,
 ) -> tuple[list[Segment], dict[Segment, Segment]]:
     """Return door-sized bars and the subset already attached across a clear gap."""
-    img, g = resize_to_ppg(rgb, ppg, 40)
+    img, g = resize_to_ppg(rgb, ppg)
     hsv = cv2.cvtColor(cv2.GaussianBlur(img, (0, 0), 1.0), cv2.COLOR_RGB2HSV)
     wood = _wood_mask(hsv).astype(np.uint8)
     found = []

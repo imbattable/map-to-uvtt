@@ -24,7 +24,6 @@ from map_to_uvtt.detection.common import (
 from map_to_uvtt.detection.wall_cleanup import clean_walls, merge_collinear
 
 COARSE_PPG = 12
-WORK_PPG = 40
 MIN_RADIUS = 1.8
 MAX_RADIUS = 12.0
 MIN_BAND_WIDTH = 0.25
@@ -175,7 +174,7 @@ class _WorkImage:
 
 
 def _prepare_work_image(rgb: np.ndarray, ppg: float) -> _WorkImage:
-    img, g = resize_to_ppg(rgb, ppg, WORK_PPG)
+    img, g = resize_to_ppg(rgb, ppg)
     blurred = cv2.GaussianBlur(img, (0, 0), 1.0)
     gray = cv2.cvtColor(blurred, cv2.COLOR_RGB2GRAY).astype(np.float32)
     lab = cv2.cvtColor(blurred, cv2.COLOR_RGB2LAB).astype(np.float32)

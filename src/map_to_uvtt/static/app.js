@@ -50,7 +50,8 @@ const view = { x: 0, y: 0, scale: 1 };
 let hovered = null;
 /** @type {{ x: number, y: number } | null} */
 let cursorAt = null;
-let pointerDown = false;
+/** @type {number | null} */
+let activePointer = null;
 let highlightTimer = 0;
 let popupKey = "";
 
@@ -573,7 +574,7 @@ async function decodeImage(file) {
   }
 }
 
-/** @param {File | Promise<File | null>} file */
+/** @param {File} [file] */
 async function openBattlemat(file) {
   const result = await mat.open(file);
   if (!result) return;
@@ -895,21 +896,26 @@ canvas.addEventListener("dblclick", () => {
 });
 
 canvas.addEventListener("pointerdown", (e) => {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || !e.isPrimary || activePointer !== null) return;
   canvas.setPointerCapture(e.pointerId);
   const { x, y } = imagePoint(e);
   draft.pointerDown({ x, y, clientX: e.clientX, clientY: e.clientY, scale: view.scale });
-  pointerDown = true;
+  activePointer = e.pointerId;
 });
 
 canvas.addEventListener("pointermove", (e) => {
+  if (!e.isPrimary || (activePointer !== null && e.pointerId !== activePointer)) return;
   cursorAt = imagePoint(e);
+  if (activePointer === null) return;
+  if (!(e.buttons & 1)) {
+    endPress(e);
+    return;
+  }
   const move = draft.pointerMove(pointerInput(e));
   if (move.handled) {
     if (move.moved) draw();
     return;
   }
-  if (!pointerDown) return;
   view.x += e.movementX;
   view.y += e.movementY;
   draw();
@@ -917,9 +923,14 @@ canvas.addEventListener("pointermove", (e) => {
 canvas.addEventListener("pointermove", showCursorReadout);
 canvas.addEventListener("pointermove", (e) => refreshSnap(e.altKey));
 
-canvas.addEventListener("pointerup", (e) => {
-  if (!pointerDown) return;
-  pointerDown = false;
+/** @param {PointerEvent} e */
+function endPress(e) {
+  if (e.pointerId !== activePointer) return;
+  activePointer = null;
+  if (e.type !== "pointerup" || e.button !== 0) {
+    if (draft.finishDrag()) refreshAll();
+    return;
+  }
   const result = draft.pointerUp(pointerInput(e));
   if (result.changed) {
     refreshAll();
@@ -928,7 +939,10 @@ canvas.addEventListener("pointerup", (e) => {
     syncToolButtons();
     draw();
   }
-});
+}
+canvas.addEventListener("pointerup", endPress);
+canvas.addEventListener("pointercancel", endPress);
+canvas.addEventListener("lostpointercapture", endPress);
 
 canvas.addEventListener("pointerleave", () => {
   cursorReadout.textContent = "–";
@@ -976,4 +990,4 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted) connectTab();
 });
 
-await openBattlemat(server.launchBattlemat());
+await openBattlemat();

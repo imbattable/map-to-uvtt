@@ -5,7 +5,7 @@ import { draftKey, reserveDraft } from "./autosave.js";
 /**
  * @template Image
  * @param {import("./autosave.js").StorageAdapters & {
- *   server: Pick<typeof import("./api.js"), "detectGrid" | "detect" | "redetectWalls" | "exportUvtt">,
+ *   server: Pick<typeof import("./api.js"), "launchBattlemat" | "detectGrid" | "detect" | "redetectWalls" | "exportUvtt">,
  *   decode: (file: Blob) => Promise<Image>,
  * }} adapters
  */
@@ -20,11 +20,11 @@ export function createOpenBattlemat(adapters) {
   let switching = Promise.resolve();
   let exportId = 0;
 
-  /** @param {File | Promise<File | null>} source */
+  /** @param {File} [source] The GM's file, or the command-line battlemat if omitted. */
   async function open(source) {
     const id = ++started;
     const failed = { saved: null, error: "Could not open file." };
-    const file = await Promise.resolve(source).catch(() => undefined);
+    const file = source ?? await server.launchBattlemat().catch(() => undefined);
     if (file === null || id < newestReadable) return null;
     if (!file) return failed;
     const reply = await server.detectGrid(file).catch(() => null);

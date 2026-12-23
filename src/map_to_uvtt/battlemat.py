@@ -11,6 +11,8 @@ from typing import BinaryIO
 import numpy as np
 from PIL import Image, ImageOps
 
+from map_to_uvtt.detection.common import MAX_WORK_PPG
+
 MEDIA_TYPES = {"PNG": "image/png", "JPEG": "image/jpeg", "WEBP": "image/webp"}
 MAX_PIXELS = 100_000_000
 MAX_BYTES = 100_000_000
@@ -76,7 +78,7 @@ class Battlemat:
         if ppg > min(self.image.size):
             raise InvalidBattlemat("Choose a smaller grid so at least one square fits.")
         # Match OpenCV's rounded dimensions at the largest detector resolution.
-        scale = 40 / ppg
+        scale = MAX_WORK_PPG / ppg
         if (
             not math.isfinite(scale * max(self.image.size))
             or round(self.width * scale) * round(self.height * scale) > MAX_PIXELS

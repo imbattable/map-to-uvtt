@@ -21,6 +21,7 @@ function fixture(decode = async (/** @type {Blob} */ _file) => ({})) {
   /** @type {PromiseWithResolvers<typeof grid>} */
   const detection = Promise.withResolvers();
   const server = {
+    launchBattlemat: () => Promise.resolve(/** @type {File | null} */ (null)),
     detectGrid: (/** @type {Blob} */ _file) => Promise.resolve(grid),
     detect: () => detection.promise,
     redetectWalls: () => detection.promise,
@@ -52,6 +53,17 @@ Deno.test("a new battlemat drops pending detection and wall strategy replies", a
   await mat.open(b);
   detection.resolve(grid);
   if (await detected || await walls) throw new Error("returned a reply for the previous battlemat");
+});
+
+Deno.test("a late launch image cannot replace a battlemat opened by the GM", async () => {
+  const { mat, server } = fixture();
+  /** @type {PromiseWithResolvers<File>} */
+  const launch = Promise.withResolvers();
+  server.launchBattlemat = () => launch.promise;
+  const first = mat.open();
+  await mat.open(b);
+  launch.resolve(a);
+  if (await first || mat.current()?.name !== "b.png") throw new Error("late launch won");
 });
 
 Deno.test("a late grid reply cannot replace a newer open or redirect its autosave", async () => {

@@ -9,7 +9,7 @@ import pytest
 from wall_geometry import node_degrees, ray_hits_walls
 
 from map_to_uvtt.detection import detect_draft
-from map_to_uvtt.detection.curved_walls import find_curved_bands
+from map_to_uvtt.detection.curved_walls import detect_curved_walls
 
 PPG = 40
 
@@ -209,7 +209,7 @@ def test_flat_concentric_rings_on_uniform_floor_do_not_trigger_curved_wall_band(
     # Add a clear straight rectangular wall so paired-edges has real structure
     cv2.rectangle(img, (2 * PPG, 2 * PPG), (5 * PPG, 2 * PPG + 12), (30, 30, 30), -1)
 
-    assert find_curved_bands(img, PPG) == []
+    assert detect_curved_walls(img, PPG, []) is None
     draft = detect_draft(img, PPG)
     # Existing paired-edges still detects the straight wall at y~2.15
     assert any(
@@ -223,7 +223,7 @@ def test_standalone_spiral_staircase_does_not_trigger_curved_wall_band():
     _add_spiral_stairs(img, 10.0, 10.0, r_g=2.5)
     cv2.circle(img, (10 * PPG, 10 * PPG), int(2.5 * PPG), (30, 22, 16), int(0.35 * PPG))
 
-    assert find_curved_bands(img, PPG) == []
+    assert detect_curved_walls(img, PPG, []) is None
 
 
 @pytest.mark.parametrize(

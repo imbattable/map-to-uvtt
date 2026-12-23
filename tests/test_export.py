@@ -83,6 +83,13 @@ def test_clipping_a_polyline_that_leaves_and_reenters_splits_it():
     assert len(result.file["line_of_sight"]) == 2
 
 
+def test_clipping_preserves_a_shared_fractional_point_exactly():
+    result = build(walls=[[[9, 1], [0.1, 1], [1, 2]]])
+    assert result.file["line_of_sight"] == [
+        [{"x": 8, "y": 1}, {"x": 0.1, "y": 1}, {"x": 1, "y": 2}]
+    ]
+
+
 def test_png_and_webp_embedded_byte_for_byte():
     for fmt in ("PNG", "WEBP"):
         data = image_bytes(fmt)

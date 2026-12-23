@@ -16,6 +16,7 @@ from map_to_uvtt.detection.common import (
     Segment,
     WallBand,
     WallStrategy,
+    dist_to_segment,
     resize_to_ppg,
 )
 
@@ -274,9 +275,7 @@ def _room_faces(points: np.ndarray, floor: np.ndarray, scale: int) -> np.ndarray
     return closed
 
 
-def floor_mask_walls(
-    floor: np.ndarray, work_ppg: int, eps: float = 0.1, *, fit_faces: bool = False
-) -> list[Segment]:
+def floor_mask_walls(floor: np.ndarray, work_ppg: int, *, fit_faces: bool = False) -> list[Segment]:
     """Walls hugging the floor mask from outside, never lying on it."""
     fine_ppg = _SUBPIXEL * work_ppg
     fine_floor = _upsampled(floor)
@@ -295,7 +294,7 @@ def floor_mask_walls(
             continue
         ring_pts = c[:, 0, :]
         ring_pts = np.vstack([ring_pts, ring_pts[:1]])
-        idx = _simplify_off_floor(ring_pts, on_floor, eps * fine_ppg)
+        idx = _simplify_off_floor(ring_pts, on_floor, 0.1 * fine_ppg)
         perimeter = ring_pts[idx]
         if fit_faces and np.ptp(perimeter, axis=0).max() > 2 * fine_ppg:
             perimeter = _room_faces(perimeter, on_floor, fine_ppg)
@@ -700,9 +699,7 @@ def _contradicts_band(
     return same_direction and bool(rising.all(axis=0).mean() >= 0.8)
 
 
-def paired_edges(
-    rgb: np.ndarray, ppg: float, min_w: float = 0.1, max_w: float = 0.5
-) -> list[WallBand]:
+def paired_edges(rgb: np.ndarray, ppg: float) -> list[WallBand]:
     """Centrelines and thicknesses of bands between parallel edges 0.1-0.5 grid apart."""
     img, work_ppg = resize_to_ppg(rgb, ppg, 40)
     lab = cv2.cvtColor(img, cv2.COLOR_RGB2LAB)
@@ -721,7 +718,7 @@ def paired_edges(
             mx, my = (a1 + a2) / 2, (b1 + b2) / 2
             signed = (mx - x1) * uy - (my - y1) * ux
             d = abs(signed)
-            if not (min_w <= d <= max_w):
+            if not (0.1 <= d <= 0.5):
                 continue
             u = sorted([(a1 - x1) * ux + (b1 - y1) * uy, (a2 - x1) * ux + (b2 - y1) * uy])
             lo, hi = max(0.0, u[0]), min(len1, u[1])
@@ -741,14 +738,6 @@ def paired_edges(
     return _dedupe(out, tol=0.15)
 
 
-def _pt_seg(p: tuple[float, float], s: Segment) -> float:
-    (ax, ay), (bx, by) = s
-    dx, dy = bx - ax, by - ay
-    length2 = dx * dx + dy * dy
-    t = 0 if length2 == 0 else max(0, min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / length2))
-    return math.dist(p, (ax + t * dx, ay + t * dy))
-
-
 def _dedupe(segs: list[WallBand], tol: float) -> list[WallBand]:
     """Drop segments mostly lying on an already-kept longer one (the line detector emits copies)."""
     kept: list[WallBand] = []
@@ -756,7 +745,9 @@ def _dedupe(segs: list[WallBand], tol: float) -> list[WallBand]:
         a, b = band.centreline
         n = max(2, int(math.dist(a, b) / 0.1))
         pts = [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]
-        covered = sum(any(_pt_seg(p, s.centreline) <= tol for s in kept) for p in pts) / len(pts)
+        covered = sum(
+            any(dist_to_segment(p, s.centreline) <= tol for s in kept) for p in pts
+        ) / len(pts)
         if covered < 0.6:
             kept.append(band)
     return kept
@@ -1084,18 +1075,13 @@ def _square_crosswalls(
 def detect_walls(
     rgb: np.ndarray,
     ppg: float,
-    strategy: WallStrategy | None = None,
+    strategy: WallStrategy,
     *,
-    auto: WallStrategy | None = None,
-) -> tuple[list[Segment] | list[WallBand], WallStrategy, WallStrategy, Crossing | None]:
-    """Return (raw segments, auto-picked strategy, strategy used, floor-crossing check).
-
-    The check says whether a segment touches the floor; only floor-boundary has one."""
-    if auto is None:
-        auto = pick_strategy(rgb, ppg)
-    used = strategy or auto
-    if used == "paired-edges":
-        return paired_edges(rgb, ppg), auto, used, None
+    auto: WallStrategy,
+) -> tuple[list[Segment] | list[WallBand], Crossing | None]:
+    """Return raw segments and, for floor-boundary, a floor-crossing check."""
+    if strategy == "paired-edges":
+        return paired_edges(rgb, ppg), None
     floor, work_ppg, dist_sharp, dist_raw, med = _floor_features(rgb, ppg)
     if auto == "floor-boundary":
         floor, partitions = _thin_void_partitions(floor, dist_sharp, dist_raw, med, work_ppg)
@@ -1107,4 +1093,4 @@ def detect_walls(
     blocked = floor_crossing(floor, work_ppg, partitions)
     if fit_faces:
         walls = _square_crosswalls(walls, dist_raw, work_ppg, med, blocked)
-    return walls + partitions, auto, used, blocked
+    return walls + partitions, blocked

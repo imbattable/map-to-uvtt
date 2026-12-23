@@ -49,15 +49,20 @@ def test_editor_links_installed_version_to_latest_release(page: Page, server_url
     )
 
 
-def test_battlemat_given_at_launch_opens_and_survives_reload(page: Page, tmp_path):
-    path = tmp_path / "launch.png"
-    Image.new("RGB", (300, 200), (60, 160, 60)).save(path)
-    with serve(create_app(path)) as url:
-        page.goto(url)
-        expect(page.locator("#status")).to_contain_text("launch.png (300×200)")
-        expect(page.locator("#canvas")).to_have_attribute("data-grid", "50")
-        page.reload()
-        expect(page.locator("#status")).to_contain_text("launch.png")
+def test_battlemat_given_at_launch_opens_and_survives_reload(page: Page, server_url):
+    buf = io.BytesIO()
+    Image.new("RGB", (300, 200), (60, 160, 60)).save(buf, format="PNG")
+    identity = page.request.get(server_url + "/api/instance").json()["identity"]
+    tab = page.request.post(
+        server_url + "/api/launch?name=launch.png",
+        headers={"X-Map-To-Uvtt-Instance": identity},
+        data=buf.getvalue(),
+    ).json()["id"]
+    page.goto(f"{server_url}?tab={tab}")
+    expect(page.locator("#status")).to_contain_text("launch.png (300×200)")
+    expect(page.locator("#canvas")).to_have_attribute("data-grid", "50")
+    page.reload()
+    expect(page.locator("#status")).to_contain_text("launch.png")
 
 
 COUNT_RED = """() => {

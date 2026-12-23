@@ -9,7 +9,6 @@ import {
   gluedEndsAt,
   hostOf,
   joinAtPortals,
-  locate,
   nearestWall,
   releaseHealedEnds,
 } from "./portal_wall.js";
@@ -20,6 +19,7 @@ import {
   dedupe,
   deletePoint,
   isClosed,
+  locate,
   movePoint,
   roundGrid,
   splitWall,
@@ -144,7 +144,7 @@ export function normaliseColor(text) {
 }
 
 /** @param {number} value */
-const num = (value) => String(Math.round(value * 1000) / 1000);
+export const num = (value) => String(Math.round(value * 1000) / 1000);
 
 /** @param {Point} a @param {Point} b @returns {Portal} */
 function newPortal(a, b) {

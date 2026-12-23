@@ -1,5 +1,6 @@
 """Shared internal types and helpers for battlemat detection modules."""
 
+import math
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -8,9 +9,11 @@ from typing import Literal
 import cv2
 import numpy as np
 
-Point = tuple[float, float]
-Segment = tuple[Point, Point]
-Polyline = list[Point]
+from map_to_uvtt.geometry import Point as Point
+from map_to_uvtt.geometry import Polyline as Polyline
+from map_to_uvtt.geometry import Segment as Segment
+
+ROUND = 6
 Crossing = Callable[[Segment], bool]
 WallStrategy = Literal["floor-boundary", "paired-edges"]
 
@@ -19,6 +22,22 @@ WallStrategy = Literal["floor-boundary", "paired-edges"]
 class WallBand:
     centreline: Segment
     thickness: float
+
+
+def rounded_point(x: float, y: float) -> Point:
+    return (round(x, ROUND), round(y, ROUND))
+
+
+def closest_point(p: Point, seg: Segment) -> Point:
+    (ax, ay), (bx, by) = seg
+    dx, dy = bx - ax, by - ay
+    length2 = dx * dx + dy * dy
+    t = 0.0 if length2 == 0 else max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / length2))
+    return (ax + t * dx, ay + t * dy)
+
+
+def dist_to_segment(p: Point, seg: Segment) -> float:
+    return math.dist(p, closest_point(p, seg))
 
 
 def resize_to_ppg(rgb: np.ndarray, ppg: float, target: int) -> tuple[np.ndarray, int]:

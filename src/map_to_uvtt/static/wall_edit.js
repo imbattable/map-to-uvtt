@@ -58,22 +58,24 @@ export function projectOnSegment(p, a, b) {
 }
 
 /**
- * Index of the point within `radius` grid units of (x, y), or -1.
+ * The nearest point, its segment's end index and its distance along the wall.
  * @param {Wall} wall
  * @param {number} x
  * @param {number} y
- * @param {number} radius
  */
-export function nearestPoint(wall, x, y, radius) {
-  let best = -1;
-  let bestDist = radius;
-  wall.points.forEach(([px, py], i) => {
-    const d = Math.hypot(px - x, py - y);
-    if (d <= bestDist) {
-      best = i;
-      bestDist = d;
-    }
-  });
+export function locate(wall, x, y) {
+  let best = { point: /** @type {[number, number]} */ ([x, y]), segment: 0, s: 0, distance: Infinity };
+  let before = 0;
+  for (let i = 1; i < wall.points.length; i++) {
+    const a = wall.points[i - 1];
+    const b = wall.points[i];
+    const found = projectOnSegment([x, y], a, b);
+    const point = /** @type {[number, number]} */ ([roundGrid(found.point[0]), roundGrid(found.point[1])]);
+    const distance = Math.hypot(x - point[0], y - point[1]);
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (distance < best.distance) best = { point, segment: i, s: before + found.t * length, distance };
+    before += length;
+  }
   return best;
 }
 
@@ -126,16 +128,7 @@ export function deletePoint(wall, index) {
  */
 export function splitWall(wall, x, y) {
   const ends = doorwayEnds(wall);
-  let best = { dist: Infinity, segment: 0, point: /** @type {[number, number]} */ ([0, 0]) };
-  for (let i = 1; i < wall.points.length; i++) {
-    const [ax, ay] = wall.points[i - 1];
-    const [bx, by] = wall.points[i];
-    const found = projectOnSegment([x, y], [ax, ay], [bx, by]);
-    const point = /** @type {[number, number]} */ ([roundGrid(found.point[0]), roundGrid(found.point[1])]);
-    const dist = Math.hypot(x - point[0], y - point[1]);
-    if (dist < best.dist) best = { dist, segment: i, point };
-  }
-  const { segment, point } = best;
+  const { segment, point } = locate(wall, x, y);
   const before = wall.points.slice(0, segment);
   const after = wall.points.slice(segment);
   const same = (/** @type {[number, number]} */ p) => p[0] === point[0] && p[1] === point[1];

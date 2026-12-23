@@ -4,10 +4,9 @@ from threading import Event
 
 import pytest
 from api_client import client, post_grid
-from fastapi.testclient import TestClient
 from PIL import Image
 
-from map_to_uvtt.app import create_app, detect_draft
+from map_to_uvtt.app import detect_draft
 
 
 def make_image(fmt: str, size: tuple[int, int] = (64, 48)) -> bytes:
@@ -83,12 +82,16 @@ def test_server_keeps_no_battlemat_between_calls():
     assert api.get("/api/launch").json() == {"open": False}
 
 
-def test_cli_path_is_offered_for_launch(tmp_path):
-    path = tmp_path / "mat.png"
-    path.write_bytes(make_image("PNG", (30, 20)))
-    api = TestClient(create_app(path))
-    assert api.get("/api/launch").json() == {"open": True, "name": "mat.png"}
-    image = api.get("/api/launch/image")
+def test_launch_image_is_offered_only_to_its_tab():
+    api = client()
+    tab = api.post(
+        "/api/launch?name=mat.png",
+        headers={"X-Map-To-Uvtt-Instance": api.get("/api/instance").json()["identity"]},
+        content=make_image("PNG", (30, 20)),
+    ).json()["id"]
+    assert api.get("/api/launch").json() == {"open": False}
+    assert api.get(f"/api/launch?tab={tab}").json() == {"open": True, "name": "mat.png"}
+    image = api.get(f"/api/launch/image?tab={tab}")
     assert image.headers["content-type"] == "image/png"
     assert Image.open(io.BytesIO(image.content)).size == (30, 20)
 

@@ -191,8 +191,8 @@ function syncHistory() {
 
 /** @param {Selection | null} target */
 function describeSelection(target) {
-  if (!target) return "";
-  if (target.kind === "wall") return target.point >= 0 ? `${target.layer}-point` : target.layer;
+  if (!target) return null;
+  if (target.kind === "wall") return target.point >= 0 ? "wall-point" : "wall";
   if (target.kind === "portal") return target.end >= 0 ? "portal-end" : "portal";
   return "light";
 }
@@ -200,7 +200,8 @@ function describeSelection(target) {
 function syncSelection() {
   const sel = draft.selection();
   const wall = sel?.kind === "wall" ? sel : null;
-  canvas.dataset.selected = describeSelection(sel);
+  const selected = describeSelection(sel) ?? "";
+  canvas.dataset.selected = wall ? selected.replace("wall", wall.layer) : selected;
   deletePointButton.hidden = !wall || wall.point < 0;
 }
 
@@ -497,13 +498,7 @@ function draw() {
   toolHint.hidden = !data;
   toolHint.textContent = hintFor({
     tool: draft.tool(),
-    selected: /** @type {"wall" | "wall-point" | "portal" | "portal-end" | "light" | null} */ (
-      sel?.kind === "wall"
-        ? (sel.point >= 0 ? "wall-point" : "wall")
-        : sel?.kind === "portal"
-        ? (sel.end >= 0 ? "portal-end" : "portal")
-        : sel?.kind ?? null
-    ),
+    selected: describeSelection(sel),
     drawingPoints: drawing.length,
     portalEnds: draft.portalStart() ? 1 : 0,
   });
@@ -816,16 +811,26 @@ for (const input of strategyBox.querySelectorAll("input")) {
   input.addEventListener("change", () => void switchStrategy(input.value));
 }
 
+/** @param {Tool} next */
+function switchTool(next) {
+  if (draft.setTool(next)) {
+    refreshAll();
+    return;
+  }
+  syncSelection();
+  syncToolButtons();
+  draw();
+}
+
+function finishWall() {
+  if (draft.finishWall()) refreshAll();
+  else draw();
+}
+
 for (const button of toolbar.querySelectorAll("button[data-tool]")) {
   button.addEventListener("click", () => {
     const next = /** @type {Tool} */ (/** @type {HTMLElement} */ (button).dataset.tool);
-    if (draft.setTool(next === draft.tool() && next !== "select" ? "select" : next)) {
-      refreshAll();
-      return;
-    }
-    syncSelection();
-    syncToolButtons();
-    draw();
+    switchTool(next === draft.tool() && next !== "select" ? "select" : next);
   });
 }
 
@@ -868,8 +873,7 @@ window.addEventListener("keydown", (e) => {
       }
     }
   } else if (e.key === "Enter" && draft.tool() === "wall") {
-    if (draft.finishWall()) refreshAll();
-    else draw();
+    finishWall();
   } else if (e.key === "Escape") {
     draft.cancelActiveGesture();
     syncSelection();
@@ -882,21 +886,12 @@ window.addEventListener("keydown", (e) => {
       : draft.deleteSelection();
     if (removed) refreshAll();
   } else if (TOOL_KEYS[key] && !e.shiftKey && draft.tool() !== TOOL_KEYS[key]) {
-    if (draft.setTool(TOOL_KEYS[key])) {
-      refreshAll();
-      return;
-    }
-    syncSelection();
-    syncToolButtons();
-    draw();
+    switchTool(TOOL_KEYS[key]);
   }
 });
 
 canvas.addEventListener("dblclick", () => {
-  if (draft.tool() === "wall") {
-    if (draft.finishWall()) refreshAll();
-    else draw();
-  }
+  if (draft.tool() === "wall") finishWall();
 });
 
 canvas.addEventListener("pointerdown", (e) => {

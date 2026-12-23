@@ -32,7 +32,7 @@ def detect_draft(rgb: np.ndarray, ppg: float, strategy: WallStrategy | None = No
     if pixel is not None:
         structural, outlines = clean_walls(pixel.segments, width / ppg, height / ppg, pixel.blocked)
     else:
-        segments, _, _, blocked = detect_walls(rgb, ppg, used, auto=auto)
+        segments, blocked = detect_walls(rgb, ppg, used, auto=auto)
         if used == "paired-edges":
             bands = [s for s in segments if isinstance(s, WallBand)]
             curved = detect_curved_walls(rgb, ppg, bands)

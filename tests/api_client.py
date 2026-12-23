@@ -1,11 +1,19 @@
 """Calls to the stateless API: every request carries the battlemat image."""
 
+import io
 import json
 
 from fastapi.testclient import TestClient
 from httpx import Response
+from PIL import Image
 
 from map_to_uvtt.app import create_app
+
+
+def png(image: Image.Image) -> bytes:
+    buf = io.BytesIO()
+    image.save(buf, format="PNG")
+    return buf.getvalue()
 
 
 def client() -> TestClient:

@@ -3,6 +3,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from benchmark_test_helpers import setup_room_case
 
 from scripts.benchmark.probes import (
     PROBE_VERSION,
@@ -475,47 +476,12 @@ def test_render_overlay_draws_enclosure_witness_path_and_obstruction_evidence():
     assert not np.any(np.all(pass_img == marker_rgb, axis=-1))
 
 
-def _setup_room_case(root: Path):
-    from PIL import Image
-
-    from scripts.benchmark.runner import CASES
-
-    ppg = 40
-    pixels = np.full((10 * ppg, 10 * ppg, 3), 20, np.uint8)
-    pixels[2 * ppg : 8 * ppg, 2 * ppg : 8 * ppg] = (190, 180, 160)
-    # Free-standing pillar (object outline, must NOT block enclosure probes).
-    pixels[4 * ppg : int(5.6 * ppg), 4 * ppg : int(5.6 * ppg)] = 20
-    pixels[76:85, 160:201] = (150, 90, 40)  # door at (4..5, 2)
-
-    case = CASES[4]  # 05-bone-crypt
-    (root / case.image).parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(pixels).save(root / case.image)
-    square = [(2.0, 2.0), (8.0, 2.0), (8.0, 8.0), (2.0, 8.0), (2.0, 2.0)]
-    key = {
-        "resolution": {"map_size": {"x": 10, "y": 10}, "pixels_per_grid": 50},
-        "line_of_sight": [[{"x": x, "y": y} for x, y in square]],
-        "objects_line_of_sight": [
-            [
-                {"x": 4, "y": 4},
-                {"x": 5.6, "y": 4},
-                {"x": 5.6, "y": 5.6},
-                {"x": 4, "y": 5.6},
-                {"x": 4, "y": 4},
-            ]
-        ],
-        "portals": [{"bounds": [{"x": 4, "y": 2}, {"x": 5, "y": 2}], "closed": True}],
-        "lights": [],
-    }
-    (root / case.key).write_text(json.dumps(key), encoding="utf8")
-    return case
-
-
 def test_cli_enclosure_probes_render_compare_and_regression_exit_codes(tmp_path: Path, capsys):
     from PIL import Image
 
     from scripts.benchmark.runner import load_geometry, load_report, main
 
-    case = _setup_room_case(tmp_path)
+    case = setup_room_case(tmp_path)
     probes_file = tmp_path / "enclosure_probes.json"
     probes_file.write_text(
         json.dumps(

@@ -30,7 +30,6 @@ from map_to_uvtt.battlemat import (
     LaunchImage,
     load_battlemat,
     read_file,
-    read_path,
     read_stream,
 )
 from map_to_uvtt.detection import WallStrategy, detect_draft, detect_grid, detect_lights
@@ -158,7 +157,7 @@ class EditorTabs:
                 )
 
 
-def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = None) -> FastAPI:
+def create_app(*, tabs: EditorTabs | None = None) -> FastAPI:
     app = FastAPI()
 
     @app.exception_handler(InvalidBattlemat)
@@ -178,11 +177,6 @@ def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = Non
     )
     editor = tabs or EditorTabs(15)
     app.websocket("/api/tab")(editor.watch)
-    launch = (
-        load_battlemat(battlemat_path.name, read_path(battlemat_path)).source
-        if battlemat_path is not None
-        else None
-    )
 
     @app.get("/api/instance")
     async def instance():
@@ -200,13 +194,13 @@ def create_app(battlemat_path: Path | None = None, tabs: EditorTabs | None = Non
         return {"id": editor.register(image.source if image else None)}
 
     @app.get("/api/launch")
-    def get_launch(tab: str | None = None) -> dict:
-        image = editor.images.get(tab) if tab else launch
+    def get_launch(tab: str = "") -> dict:
+        image = editor.images.get(tab)
         return {"open": True, "name": image.name} if image else {"open": False}
 
     @app.get("/api/launch/image")
-    def get_launch_image(tab: str | None = None) -> Response:
-        image = editor.images.get(tab) if tab else launch
+    def get_launch_image(tab: str = "") -> Response:
+        image = editor.images.get(tab)
         if image is None:
             raise HTTPException(status_code=404, detail="No battlemat was given at launch.")
         return Response(image.data, media_type=image.media_type)

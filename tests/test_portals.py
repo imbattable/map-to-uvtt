@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from map_to_uvtt.detection.common import Polyline
-from map_to_uvtt.detection.portals import apply_portals, detect_portals, place_portals
+from map_to_uvtt.detection.portals import place_candidates, place_portals
 
 PPG = 40
 BROWN = (150, 90, 40)
@@ -28,7 +28,8 @@ def close(a, b, tol=0.15):
 
 def test_door_bar_across_a_wall_cuts_it_and_snaps_bounds():
     rgb = with_bar(floor(), 4, 5, 5)
-    walls, portals = detect_portals(rgb, PPG, [[(1.0, 5.0), (9.0, 5.0)]])
+    draft = place_portals(rgb, PPG, [[(1.0, 5.0), (9.0, 5.0)]])
+    walls, portals = draft.drawn_walls, draft.portals
 
     assert len(portals) == 1
     portal = portals[0]
@@ -49,8 +50,9 @@ def test_door_bar_across_a_wall_cuts_it_and_snaps_bounds():
 def test_nearest_straight_host_can_span_an_intermediate_point_but_not_a_corner(end_y, cut_y):
     far = [(1.0, 5.3), (9.0, 5.3)]
     near = [(9, end_y), (4.5, 5), (1, 5)]
-    walls, portals = detect_portals(with_bar(floor(), 4, 5, 5), PPG, [far, near])
-    (portal,) = portals
+    draft = place_portals(with_bar(floor(), 4, 5, 5), PPG, [far, near])
+    walls = draft.drawn_walls
+    (portal,) = draft.portals
     a, b = portal["bounds"]
     assert portal["freestanding"] is False
     assert a[0] < b[0] and a[1] == b[1] == cut_y
@@ -64,14 +66,15 @@ def test_nearest_straight_host_can_span_an_intermediate_point_but_not_a_corner(e
 
 def test_bar_not_touching_walls_at_both_ends_is_not_a_portal():
     rgb = with_bar(floor(), 4, 5, 7)
-    walls, portals = detect_portals(rgb, PPG, [[(1.0, 5.0), (9.0, 5.0)]])
-    assert portals == []
-    assert walls == [[(1.0, 5.0), (9.0, 5.0)]]
+    draft = place_portals(rgb, PPG, [[(1.0, 5.0), (9.0, 5.0)]])
+    assert draft.portals == []
+    assert draft.drawn_walls == [[(1.0, 5.0), (9.0, 5.0)]]
 
 
 def test_one_cell_gap_between_collinear_walls_is_a_portal():
     walls_in = [[(1.0, 5.0), (4.0, 5.0)], [(5.0, 5.0), (9.0, 5.0)]]
-    walls, portals = detect_portals(floor(), PPG, walls_in)
+    draft = place_portals(floor(), PPG, walls_in)
+    walls, portals = draft.drawn_walls, draft.portals
 
     assert len(portals) == 1
     a, b = portals[0]["bounds"]
@@ -82,17 +85,17 @@ def test_one_cell_gap_between_collinear_walls_is_a_portal():
 
 def test_gap_cannot_cut_away_a_nearby_wall_from_one_open_end_to_the_other():
     walls_in = [[(1, 5), (4, 5)], [(5, 5), (9, 5)], [(4, 5.25), (5, 5.25)]]
-    walls, portals = detect_portals(floor(), PPG, walls_in)
+    draft = place_portals(floor(), PPG, walls_in)
 
-    (portal,) = portals
+    (portal,) = draft.portals
     assert portal["bounds"] == [(4, 5), (5, 5)]
     assert portal["freestanding"] is True
-    assert walls == walls_in
+    assert draft.drawn_walls == walls_in
 
 
 def test_wide_gap_is_not_a_portal():
     walls_in = [[(1.0, 5.0), (3.0, 5.0)], [(6.0, 5.0), (9.0, 5.0)]]
-    assert detect_portals(floor(), PPG, walls_in)[1] == []
+    assert place_portals(floor(), PPG, walls_in).portals == []
 
 
 def test_flared_corridor_entrance_is_not_a_gap_portal():
@@ -100,7 +103,7 @@ def test_flared_corridor_entrance_is_not_a_gap_portal():
         [(1, 5), (4, 5), (4.6, 4.6), (4.2, 4.3), (4.2, 3)],
         [(9, 5), (5.5, 5), (4.9, 4.6), (5.3, 4.3), (5.3, 3)],
     ]
-    assert detect_portals(floor(), PPG, walls)[1] == []
+    assert place_portals(floor(), PPG, walls).portals == []
 
 
 def test_recessed_door_with_outward_steps_is_not_a_corridor_mouth():
@@ -115,14 +118,12 @@ def test_recessed_door_with_outward_steps_is_not_a_corridor_mouth():
 
 def test_gap_with_a_wall_across_its_middle_is_not_a_portal():
     walls_in = [[(1.0, 5.0), (4.0, 5.0)], [(5.0, 5.0), (9.0, 5.0)], [(4.5, 4.0), (4.5, 6.0)]]
-    _, portals = detect_portals(floor(), PPG, walls_in)
-    assert portals == []
+    assert place_portals(floor(), PPG, walls_in).portals == []
 
 
 def test_gap_beside_a_short_fragment_is_not_a_portal():
     walls_in = [[(1.0, 5.0), (4.0, 5.0)], [(5.0, 5.0), (5.2, 5.0)]]
-    _, portals = detect_portals(floor(), PPG, walls_in)
-    assert portals == []
+    assert place_portals(floor(), PPG, walls_in).portals == []
 
 
 def test_open_corridor_mouth_is_not_a_portal():
@@ -130,8 +131,7 @@ def test_open_corridor_mouth_is_not_a_portal():
         [(1.0, 5.0), (4.0, 5.0), (4.0, 2.0)],
         [(5.0, 2.0), (5.0, 5.0), (9.0, 5.0)],
     ]
-    _, portals = detect_portals(floor(), PPG, walls_in)
-    assert portals == []
+    assert place_portals(floor(), PPG, walls_in).portals == []
 
 
 def test_only_marked_connector_on_warm_stone_gets_a_door():
@@ -190,7 +190,7 @@ def test_doorway_through_thick_wall_is_still_a_portal():
         [(1.0, 5.0), (4.0, 5.0), (4.0, 4.6), (1.0, 4.6)],
         [(9.0, 4.6), (5.0, 4.6), (5.0, 5.0), (9.0, 5.0)],
     ]
-    _, portals = detect_portals(floor(), PPG, walls_in)
+    portals = place_portals(floor(), PPG, walls_in).portals
     assert len(portals) == 1
     assert portals[0]["bounds"] == [(4.0, 5.0), (5.0, 5.0)] or portals[0]["bounds"] == [
         (4.0, 4.6),
@@ -213,8 +213,7 @@ def test_opposite_faces_of_closed_pillar_loop_are_not_a_portal():
         (2.8, 4.4),
         (2.0, 5.0),
     ]
-    _, portals = detect_portals(floor(), PPG, [pillar])
-    assert portals == []
+    assert place_portals(floor(), PPG, [pillar]).portals == []
 
 
 def test_same_face_doorway_on_closed_room_loop_is_still_a_portal():
@@ -234,7 +233,7 @@ def test_same_face_doorway_on_closed_room_loop_is_still_a_portal():
         (1.0, 9.0),
         (1.0, 5.0),
     ]
-    _, portals = detect_portals(floor(), PPG, [loop])
+    portals = place_portals(floor(), PPG, [loop]).portals
     assert len(portals) == 1
     assert portals[0]["bounds"] in ([(4.0, 5.0), (5.0, 5.0)], [(4.0, 4.6), (5.0, 4.6)])
 
@@ -293,7 +292,7 @@ def test_portal_cut_contract_python(case: dict):
     candidates = [
         ((float(a[0]), float(a[1])), (float(b[0]), float(b[1]))) for a, b in case["portals"]
     ]
-    result = apply_portals(walls, candidates)
+    result = place_candidates(walls, candidates)
 
     expected_bounds = case.get("expected_portal_bounds", case["portals"])
     assert _normalise_polylines([p["bounds"] for p in result.portals]) == _normalise_polylines(

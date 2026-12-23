@@ -1,7 +1,7 @@
 import io
 
 import pytest
-from api_client import post_detect, post_export
+from api_client import png, post_detect, post_export
 from PIL import Image, ImageDraw
 
 from map_to_uvtt.battlemat import load_battlemat
@@ -9,12 +9,6 @@ from map_to_uvtt.export import build_uvtt
 
 PPG = 40
 WALL = [[1, 1], [5, 1], [5, 4]]
-
-
-def png(image: Image.Image) -> bytes:
-    buf = io.BytesIO()
-    image.save(buf, format="PNG")
-    return buf.getvalue()
 
 
 def flame_room(flame_color=(255, 200, 40), radius=5) -> bytes:

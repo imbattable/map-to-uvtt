@@ -18,9 +18,11 @@ from map_to_uvtt.detection.common import (
     connected_components,
     resize_to_ppg,
 )
+from map_to_uvtt.detection.common import (
+    rounded_point as _pt,
+)
 from map_to_uvtt.detection.wall_cleanup import clean_walls, merge_collinear
 
-ROUND = 6
 COARSE_PPG = 12
 WORK_PPG = 40
 MIN_RADIUS = 1.8
@@ -60,10 +62,6 @@ class CurvedWallResult:
     structural_walls: list[Polyline]
     object_outlines: list[Polyline]
     gap_portals: list[tuple[Point, Point]]
-
-
-def _pt(x: float, y: float) -> Point:
-    return (round(x, ROUND), round(y, ROUND))
 
 
 def _coarse_centers(rgb: np.ndarray, ppg: float) -> list[Point]:
@@ -275,11 +273,6 @@ def _find_curved_bands(rgb: np.ndarray, ppg: float) -> tuple[list[CurvedBand], _
             continue
         found.append(candidate)
     return found, work
-
-
-def find_curved_bands(rgb: np.ndarray, ppg: float) -> list[CurvedBand]:
-    """Detect well-supported concentric curved wall bands in grid units."""
-    return _find_curved_bands(rgb, ppg)[0]
 
 
 def _circle_runs(mask: np.ndarray) -> list[tuple[bool, int, int]]:

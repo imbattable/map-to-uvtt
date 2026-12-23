@@ -8,6 +8,7 @@ from itertools import combinations
 import numpy as np
 
 from map_to_uvtt.detection.common import (
+    ROUND,
     Crossing,
     Point,
     Polyline,
@@ -15,6 +16,10 @@ from map_to_uvtt.detection.common import (
     WallBand,
     connected_components,
 )
+from map_to_uvtt.detection.common import (
+    rounded_point as _pt,
+)
+from map_to_uvtt.geometry import clip_interval
 
 SNAP_STEP = 0.5
 SNAP_TOL = 0.15
@@ -26,17 +31,12 @@ WELD_TOL = 0.15
 MAX_REACH = 0.4
 MIN_JOIN_ANGLE = math.radians(15)
 TIP_TOL = 0.01  # less than half a pixel at either working resolution
-ROUND = 6
 EPS = 1e-9
 
 
 def _snap(v: float, limit: float) -> float:
     r = round(v / SNAP_STEP) * SNAP_STEP
     return r if v < limit and r <= limit and abs(r - v) <= SNAP_TOL + EPS else v
-
-
-def _pt(x: float, y: float) -> Point:
-    return (round(x, ROUND), round(y, ROUND))
 
 
 def _line_cross(p: Segment, q: Segment) -> Point | None:
@@ -292,22 +292,12 @@ def _snap_nodes(segs: list[Segment], bounds: Point, blocked: Crossing | None) ->
 
 
 def _clip(seg: Segment, width: float, height: float) -> Segment | None:
-    """Liang-Barsky clip to [0, width] x [0, height]."""
+    interval = clip_interval(*seg, width, height)
+    if interval is None:
+        return None
+    t0, t1 = interval
     (x0, y0), (x1, y1) = seg
     dx, dy = x1 - x0, y1 - y0
-    t0, t1 = 0.0, 1.0
-    for p, q in ((-dx, x0), (dx, width - x0), (-dy, y0), (dy, height - y0)):
-        if p == 0:
-            if q < 0:
-                return None
-            continue
-        r = q / p
-        if p < 0:
-            t0 = max(t0, r)
-        else:
-            t1 = min(t1, r)
-        if t0 > t1:
-            return None
     return _pt(x0 + t0 * dx, y0 + t0 * dy), _pt(x0 + t1 * dx, y0 + t1 * dy)
 
 

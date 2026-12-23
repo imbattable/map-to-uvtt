@@ -1,7 +1,7 @@
 // @ts-check
 
 import { distanceToWall } from "./pick.js";
-import { isClosed, markDoorwayEnds, ON_WALL, projectOnSegment, roundGrid } from "./wall_edit.js";
+import { isClosed, locate, markDoorwayEnds, ON_WALL, roundGrid } from "./wall_edit.js";
 
 /**
  * Pure geometry for portals on structural walls. Coordinates are grid units.
@@ -26,28 +26,6 @@ function pathLength(points) {
 }
 
 /**
- * The point on a wall nearest to (x, y), with how far along the wall it is.
- * @param {Wall} wall
- * @param {number} x
- * @param {number} y
- * @returns {{ point: Point, s: number, distance: number }}
- */
-export function locate(wall, x, y) {
-  let best = { point: /** @type {Point} */ ([x, y]), s: 0, distance: Infinity };
-  let before = 0;
-  for (let i = 1; i < wall.points.length; i++) {
-    const a = wall.points[i - 1];
-    const b = wall.points[i];
-    const found = projectOnSegment([x, y], a, b);
-    const point = /** @type {Point} */ ([roundGrid(found.point[0]), roundGrid(found.point[1])]);
-    const distance = Math.hypot(x - point[0], y - point[1]);
-    if (distance < best.distance) best = { point, s: before + found.t * Math.hypot(b[0] - a[0], b[1] - a[1]), distance };
-    before += Math.hypot(b[0] - a[0], b[1] - a[1]);
-  }
-  return best;
-}
-
-/**
  * The wall nearest to (x, y) within `radius`, with the point on it.
  * @param {Wall[]} walls
  * @param {number} x
@@ -60,7 +38,7 @@ export function nearestWall(walls, x, y, radius) {
   for (const wall of walls) {
     const found = locate(wall, x, y);
     if (found.distance <= radius && (!best || found.distance < best.distance)) {
-      best = { wall, ...found };
+      best = { wall, point: found.point, s: found.s, distance: found.distance };
     }
   }
   return best;

@@ -4,7 +4,7 @@ import math
 import cv2
 import numpy as np
 import pytest
-from api_client import client, post_detect, post_export, post_redetect
+from api_client import client, png, post_detect, post_export, post_redetect
 from PIL import Image, ImageDraw
 from wall_geometry import node_degrees, ray_hits_walls
 
@@ -16,12 +16,6 @@ PPG = 40
 def test_detector_handles_a_battlemat_smaller_than_one_grid_square():
     rgb = np.asarray(Image.new("RGB", (200, 200), "tan"))
     assert detect_draft(rgb, 400).editor_walls == []
-
-
-def png(image: Image.Image) -> bytes:
-    buf = io.BytesIO()
-    image.save(buf, format="PNG")
-    return buf.getvalue()
 
 
 def void_room() -> bytes:

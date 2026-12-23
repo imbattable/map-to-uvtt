@@ -1,8 +1,6 @@
-import io
-
 import numpy as np
 import pytest
-from api_client import client, post_grid
+from api_client import client, png, post_grid
 from PIL import Image
 
 from map_to_uvtt.detection import detect_grid
@@ -16,12 +14,6 @@ def gridded(width: int, height: int, size: int, textured: bool = False) -> Image
     pixels[:, ::size] = 20
     pixels[::size, :] = 20
     return Image.fromarray(pixels)
-
-
-def png(image: Image.Image) -> bytes:
-    buf = io.BytesIO()
-    image.save(buf, format="PNG")
-    return buf.getvalue()
 
 
 def test_detects_grid_size_and_runners_up():

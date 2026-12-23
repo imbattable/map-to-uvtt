@@ -10,7 +10,18 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from map_to_uvtt.detection.common import Point, Polyline, Segment, resize_to_ppg
+from map_to_uvtt.detection.common import (
+    ROUND,
+    Point,
+    Polyline,
+    Segment,
+    closest_point,
+    dist_to_segment,
+    resize_to_ppg,
+)
+from map_to_uvtt.detection.common import (
+    rounded_point as _pt,
+)
 from map_to_uvtt.detection.wall_detect import PixelFloor
 
 ANGLE_TOL = math.radians(5)
@@ -22,7 +33,6 @@ GAP_BLOCKED_TOL = 0.2  # a wall this close to a gap's middle means the gap is no
 CORRIDOR_DEPTH = 1.0  # perpendicular walls this deep on both sides mean an open corridor mouth
 WALL_TOUCH_TOL = 0.4
 DUPLICATE_DIST = 0.6
-ROUND = 6
 
 Portal = dict
 Interval = tuple[float, float]
@@ -50,10 +60,6 @@ class PortalDraft:
     portals: list[Portal]
 
 
-def _pt(p: Point) -> Point:
-    return (round(p[0], ROUND), round(p[1], ROUND))
-
-
 def _owned_segments(walls: list[Polyline]) -> list[_OwnedSegment]:
     return [
         _OwnedSegment((a, b), wall_index, line[0] == line[-1])
@@ -62,20 +68,8 @@ def _owned_segments(walls: list[Polyline]) -> list[_OwnedSegment]:
     ]
 
 
-def _closest_point(p: Point, seg: Segment) -> Point:
-    (ax, ay), (bx, by) = seg
-    dx, dy = bx - ax, by - ay
-    length2 = dx * dx + dy * dy
-    t = 0.0 if length2 == 0 else max(0.0, min(1.0, ((p[0] - ax) * dx + (p[1] - ay) * dy) / length2))
-    return (ax + t * dx, ay + t * dy)
-
-
-def _dist_to_segment(p: Point, seg: Segment) -> float:
-    return math.dist(p, _closest_point(p, seg))
-
-
 def _touches_wall(p: Point, segs: list[_OwnedSegment], tol: float) -> bool:
-    return any(_dist_to_segment(p, s.segment) <= tol for s in segs)
+    return any(dist_to_segment(p, s.segment) <= tol for s in segs)
 
 
 def _axis_angle(a: Point, b: Point) -> float:
@@ -187,7 +181,7 @@ def _span_connector(a: Point, b: Point, segs: list[_OwnedSegment]) -> Segment | 
     """Bridge inset walls without dragging a bar sideways to unrelated geometry."""
 
     def nearest(p: Point) -> Point:
-        points = (_closest_point(p, s.segment) for s in segs)
+        points = (closest_point(p, s.segment) for s in segs)
         return min(points, key=lambda q: math.dist(p, q))
 
     left, right = nearest(a), nearest(b)
@@ -285,7 +279,7 @@ def _upright_doors(
             continue
         if wood[-len(wood) // 4 :, columns].mean() < 0.4:
             continue
-        a, b = _pt((x + left, y)), _pt((x + right, y))
+        a, b = _pt(x + left, y), _pt(x + right, y)
         door = ((a[0], y + 0.5), (b[0], y + 0.5))
         host = _nearest_host(walls, a, b)
         if host is None or host.run[0][1] != y or host.run[1][1] != y:
@@ -330,10 +324,10 @@ def _corners(wall: Polyline) -> Polyline:
         return wall
     points = [wall[0]]
     for p, q in zip(wall[1:-1], wall[2:], strict=True):
-        if _dist_to_segment(p, (points[-1], q)) > 1e-6:
+        if dist_to_segment(p, (points[-1], q)) > 1e-6:
             points.append(p)
     if wall[0] == wall[-1] and len(points) > 2:
-        if _dist_to_segment(points[0], (points[-1], points[1])) <= 1e-6:
+        if dist_to_segment(points[0], (points[-1], points[1])) <= 1e-6:
             return [*points[1:], points[1]]
     return [*points, wall[-1]]
 
@@ -367,7 +361,7 @@ def _nearest_host(walls: list[Polyline], a: Point, b: Point) -> _Projection | No
 def _at(seg: Segment, t: float) -> Point:
     (ax, ay), (bx, by) = seg
     k = t / math.dist(*seg)
-    return _pt((ax + (bx - ax) * k, ay + (by - ay) * k))
+    return _pt(ax + (bx - ax) * k, ay + (by - ay) * k)
 
 
 def _kept_intervals(length: float, cuts: list[Interval]) -> list[Interval]:
@@ -411,8 +405,8 @@ def _matches_gap(gap: Segment, bar: Segment) -> bool:
         _angle_diff(_axis_angle(a, b), _axis_angle(c, d)) <= HOST_ANGLE_TOL
         and math.dist(gap_mid, bar_mid) <= 0.15
         and math.dist(c, d) >= 2 * math.dist(a, b) / 3
-        and max(_dist_to_segment(c, gap), _dist_to_segment(d, gap)) <= 0.15
-        and max(_dist_to_segment(a, bar), _dist_to_segment(b, bar)) <= WALL_TOUCH_TOL
+        and max(dist_to_segment(c, gap), dist_to_segment(d, gap)) <= 0.15
+        and max(dist_to_segment(a, bar), dist_to_segment(b, bar)) <= WALL_TOUCH_TOL
     )
 
 
@@ -451,7 +445,7 @@ def _frame_connector(
     return (left, right), [[a, left], [right, b]]
 
 
-def _place_candidates(
+def place_candidates(
     walls: list[Polyline],
     candidates: list[tuple[Point, Point]],
     *,
@@ -460,6 +454,7 @@ def _place_candidates(
     rgb: np.ndarray | None = None,
     ppg: float = 0.0,
 ) -> PortalDraft:
+    """Host and cut structural walls at portal candidates, returning drawn and editor walls."""
     wall_runs = runs if runs is not None else [_corners(wall) for wall in walls]
     connector_map = connectors or {}
     cuts: list[dict[Segment, list[Interval]]] = [defaultdict(list) for _ in walls]
@@ -477,10 +472,10 @@ def _place_candidates(
             cuts[host.wall][host.run].append((lo, hi))
             a, b = _at(host.run, host.along_a), _at(host.run, host.along_b)
             cut_ends[host.wall].extend((a, b))
-        a, b = _pt(a), _pt(b)
+        a, b = _pt(*a), _pt(*b)
         portals.append(
             {
-                "position": _pt(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)),
+                "position": _pt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2),
                 "bounds": [a, b],
                 "rotation": round(math.atan2(b[1] - a[1], b[0] - a[0]), ROUND),
                 "closed": True,
@@ -505,21 +500,12 @@ def _place_candidates(
     return PortalDraft(drawn + jambs, editable + jambs, portals)
 
 
-def apply_portals(
-    walls: list[Polyline],
-    candidates: list[tuple[Point, Point]],
-) -> PortalDraft:
-    """Host and cut structural walls at portal candidates, returning drawn and editor walls."""
-    return _place_candidates(walls, candidates)
-
-
 def place_portals(
     rgb: np.ndarray,
     ppg: float,
     walls: list[Polyline],
     extra_candidates: list[tuple[Point, Point]] | None = None,
     *,
-    include_gaps: bool = True,
     require_wood_gap: bool = False,
     pixel: PixelFloor | None = None,
     void_connectors: bool = False,
@@ -533,7 +519,7 @@ def place_portals(
         walls, doors = _upright_doors(rgb, ppg, pixel, walls)
     runs = [_corners(wall) for wall in walls]
     wood, connectors = _wood_portals(rgb, ppg, segs, pixel, runs if void_connectors else None)
-    gaps = _gap_portals(segs, walls) if pixel is None and include_gaps else []
+    gaps = _gap_portals(segs, walls) if pixel is None else []
     if require_wood_gap:
         # Mixed artwork: a plain wooden door still has both jambs, unlike
         # a brown furniture edge or an empty break between furnishings.
@@ -541,12 +527,4 @@ def place_portals(
     else:
         base = doors + wood + gaps
     candidates = _dedupe(list(extra_candidates) + base if extra_candidates else base)
-    return _place_candidates(walls, candidates, runs=runs, connectors=connectors, rgb=rgb, ppg=ppg)
-
-
-def detect_portals(
-    rgb: np.ndarray, ppg: float, structural: list[Polyline]
-) -> tuple[list[Polyline], list[Portal]]:
-    """Return the structural walls as drawn and the portals that cut them."""
-    draft = place_portals(rgb, ppg, structural)
-    return draft.drawn_walls, draft.portals
+    return place_candidates(walls, candidates, runs=runs, connectors=connectors, rgb=rgb, ppg=ppg)

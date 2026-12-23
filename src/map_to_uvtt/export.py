@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from map_to_uvtt.battlemat import Battlemat
+from map_to_uvtt.geometry import Point, Polyline, clip_interval
 
 Target = Literal["smoke", "foundry"]
 
@@ -16,9 +17,6 @@ MAX_PIXELS = 67_000_000
 MAX_EDGE = 11_000
 AMBIENT_NOTE = "Ambient light is not read by Smoke & Spectre or Foundry."
 FOUNDRY_NOTE = "Foundry import is untested."
-
-Point = tuple[float, float]
-Polyline = list[Point]
 
 
 def target_notes(target: Target, windows: int = 0) -> list[str]:
@@ -45,21 +43,11 @@ class ExportResult:
 
 
 def _clip_segment(a: Point, b: Point, w: float, h: float) -> tuple[Point, Point] | None:
-    """Liang-Barsky clip of one segment to [0, w] x [0, h]."""
+    interval = clip_interval(a, b, w, h)
+    if interval is None:
+        return None
+    t0, t1 = interval
     dx, dy = b[0] - a[0], b[1] - a[1]
-    t0, t1 = 0.0, 1.0
-    for p, q in ((-dx, a[0]), (dx, w - a[0]), (-dy, a[1]), (dy, h - a[1])):
-        if p == 0:
-            if q < 0:
-                return None
-            continue
-        t = q / p
-        if p < 0:
-            t0 = max(t0, t)
-        else:
-            t1 = min(t1, t)
-        if t0 > t1:
-            return None
     # Recalculating an unchanged end can split a continuous wall at a rounding error.
     return (
         a if t0 == 0 else (a[0] + t0 * dx, a[1] + t0 * dy),

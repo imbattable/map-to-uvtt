@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from benchmark_test_helpers import make_probe_report as _sample_report
+from benchmark_test_helpers import setup_room_case
 
 from scripts.benchmark.probes import (
     PROBE_VERSION,
@@ -336,45 +337,6 @@ def test_compare_marks_fixed_probe_and_rejects_missing_or_mismatched_probes():
         compare_reports(ref, mismatched_cand)
 
 
-def _room_with_pillar_and_door(ppg: int = 40):
-    import numpy as np
-
-    pixels = np.full((10 * ppg, 10 * ppg, 3), 20, np.uint8)
-    pixels[2 * ppg : 8 * ppg, 2 * ppg : 8 * ppg] = (190, 180, 160)
-    pixels[4 * ppg : int(5.6 * ppg), 4 * ppg : int(5.6 * ppg)] = 20  # object outline pillar
-    pixels[76:85, 160:201] = (150, 90, 40)  # door at (4..5, 2)
-    return pixels
-
-
-def _setup_case(root: Path, *, pixels=None):
-    from PIL import Image
-
-    from scripts.benchmark.runner import CASES
-
-    case = CASES[4]  # 05-bone-crypt
-    (root / case.image).parent.mkdir(parents=True, exist_ok=True)
-    img = _room_with_pillar_and_door() if pixels is None else pixels
-    Image.fromarray(img).save(root / case.image)
-    square = [(2.0, 2.0), (8.0, 2.0), (8.0, 8.0), (2.0, 8.0), (2.0, 2.0)]
-    key = {
-        "resolution": {"map_size": {"x": 10, "y": 10}, "pixels_per_grid": 50},
-        "line_of_sight": [[{"x": x, "y": y} for x, y in square]],
-        "objects_line_of_sight": [
-            [
-                {"x": 4, "y": 4},
-                {"x": 5.6, "y": 4},
-                {"x": 5.6, "y": 5.6},
-                {"x": 4, "y": 5.6},
-                {"x": 4, "y": 4},
-            ]
-        ],
-        "portals": [{"bounds": [{"x": 4, "y": 2}, {"x": 5, "y": 2}], "closed": True}],
-        "lights": [],
-    }
-    (root / case.key).write_text(json.dumps(key), encoding="utf8")
-    return case
-
-
 def test_cli_probes_render_marks_failed_lines_intersections_and_legend_on_aligned_overlays(
     tmp_path: Path, capsys
 ):
@@ -384,7 +346,7 @@ def test_cli_probes_render_marks_failed_lines_intersections_and_legend_on_aligne
     from scripts.benchmark.render import OVERLAY_COLORS
     from scripts.benchmark.runner import load_geometry, load_report, main
 
-    case = _setup_case(tmp_path)
+    case = setup_room_case(tmp_path)
     probes_file = tmp_path / "reviewed_probes.json"
     probes_file.write_text(
         json.dumps(
@@ -478,7 +440,7 @@ def test_cli_probes_render_marks_failed_lines_intersections_and_legend_on_aligne
 def test_cli_probes_compare_exit_codes_and_text_output(tmp_path: Path, capsys):
     from scripts.benchmark.runner import main
 
-    case = _setup_case(tmp_path)
+    case = setup_room_case(tmp_path)
     probes_file = tmp_path / "probes.json"
     probes_file.write_text(
         json.dumps(

@@ -1,5 +1,6 @@
 // @ts-check
 
+import { num } from "./draft.js";
 import { actionButton, textRow, typeSwitch } from "./fields.js";
 
 /** @typedef {import("./draft.js").Portal} Portal */
@@ -39,9 +40,6 @@ export function drawPortals(ctx, portals, selected, selectedEnd, pixelsPerGrid, 
     ctx.stroke();
   });
 }
-
-/** @param {number} v */
-const num = (v) => String(Math.round(v * 1000) / 1000);
 
 /**
  * Fills the portal popup: door or window, its wall, and its width. Ends are edited by dragging.

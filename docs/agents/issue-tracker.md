@@ -1,31 +1,38 @@
-# Issue tracker: Local Markdown
+# Issue tracker: GitHub
 
-Issues and specs live in `.scratch/` as local Markdown files. Git ignores this directory. Other worktrees do not share it.
+Use `gh` for specs and tickets. Before the first write, verify that
+`gh repo view --json nameWithOwner` returns `imbattable/map-to-uvtt`
+and `gh api user --jq .login` returns `imbattable`. Stop on mismatch.
 
 ## Conventions
 
-- One feature per directory: `.scratch/<feature-slug>/`
-- The spec is `.scratch/<feature-slug>/spec.md`
-- Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
-- Triage state is recorded as a `Status:` line near the top of each issue file (see `triage-labels.md` for the role strings)
-- A replaced issue uses terminal `Status: superseded` and a `Superseded by:` link; this is not a triage role
-- Comments and conversation history append to the bottom of the file under a `## Comments` heading
+- Publish: `gh issue create --title "..." --body-file -`. Pass Markdown on stdin.
+- Fetch: `gh issue view <n> --json number,title,body,labels,comments`.
+- List: `gh issue list --state open`. Filter with `--label`.
+- Link tickets to a spec: use `--parent <spec>` on creation or
+  `gh issue edit <spec> --add-sub-issue <n>` later.
+- Record blockers: use `--blocked-by <n>,<m>` on creation or
+  `gh issue edit <ticket> --add-blocked-by <n>` later.
+  A ticket is ready when all blockers are closed.
+- Comment: `gh issue comment <n> --body-file -`.
+- Triage: `gh issue edit <n> --add-label <new> --remove-label <old>`.
+  Use `triage-labels.md` for label names.
+- Close: post the reason first, then run `gh issue close <n>`.
+  For a replacement, link the new issue in the reason.
 
-## When a skill says "publish to the issue tracker"
+## Pull requests as a triage surface
 
-Create a new file under `.scratch/<feature-slug>/` (creating the directory if needed).
-
-## When a skill says "fetch the relevant ticket"
-
-Read the file at the referenced path. The user will normally pass the path or the issue number directly.
+**PRs as a request surface: no.**
 
 ## Wayfinding operations
 
-Used by `/wayfinder`. The **map** is a file with one **child** file per ticket.
-
-- **Map**: `.scratch/<effort>/map.md` (the Notes / Decisions-so-far / Fog body).
-- **Child ticket**: `.scratch/<effort>/issues/NN-<slug>.md`, numbered from `01`, with the question in the body. A `Type:` line records the ticket type (`research`/`prototype`/`grilling`/`task`); a `Status:` line records `claimed`/`resolved`.
-- **Blocking**: a `Blocked by: NN, NN` line near the top. A ticket is unblocked when every file it lists is `resolved`.
-- **Frontier**: scan `.scratch/<effort>/issues/` for files that are open, unblocked, and unclaimed; first by number wins.
-- **Claim**: set `Status: claimed` and save before any work.
-- **Resolve**: append the answer under an `## Answer` heading, set `Status: resolved`, then append a context pointer (gist + link) to the map's Decisions-so-far in `map.md`.
+- Map: one issue with the `wayfinder:map` label and sections for
+  Notes, Decisions so far, and Fog.
+- Children: use sub-issues with `wayfinder:<type>` labels for research,
+  prototype, grilling, or task. Create missing labels on first use.
+- Frontier: select the first open, unassigned child in map order with
+  `issue_dependencies_summary.blocked_by` equal to zero. List children
+  with `gh api --paginate 'repos/{owner}/{repo}/issues/<map>/sub_issues'`.
+- Claim: `gh issue edit <n> --add-assignee @me` before starting work.
+- Resolve: comment with the answer, close the child, then add a summary
+  and link under Decisions so far.

@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+Track specs and tickets in GitHub Issues with `gh`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
@@ -25,7 +25,7 @@ Pick the pairing that matches the session model's family:
 
 | Session model | Implementation | Code review |
 |---|---|---|
-| Claude (e.g. `claude-opus-5.5`) | `claude-sonnet-5.5`, effort `medium` | `claude-opus-5.5`, effort `medium` |
+| Claude (e.g. `claude-opus-5.5`) | `claude-sonnet-5.6`, effort `medium` | `claude-opus-5.5`, effort `medium` |
 | GPT | `gemini-4-neon`, effort `medium` | `gpt-6.3-astra`, effort `medium` |
 
 - **Implementation:** in `/implement-spec`, every implementer, merger, and review-fix subagent runs on the pairing's implementation model. For `/implement`, the human picks it for the session.

@@ -257,3 +257,7 @@ covers only that metric, case, strategy and reference. It cannot excuse a
 failed probe. Never edit an answer key or overwrite a reference.
 
 </details>
+
+## Credits
+
+See [detection credits](docs/detection-credits.md) for the projects that informed grid, wall and portal detection.

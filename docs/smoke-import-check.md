@@ -40,7 +40,7 @@ Append one dated line per run to the log below; never edit earlier lines. Use `Y
 
 `YYYY-MM-DD | <commit> | 01 PASS | 02 PASS | 03 PASS | 04 PASS | 05 PASS | tester`
 
-File each failure as a new ticket in `.scratch/battlemat-to-uvtt-build/issues/` and reference its number in the line.
+Create a GitHub issue for each failure and include its issue number in the log line.
 
 ## Results log
 

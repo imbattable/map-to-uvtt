@@ -1235,6 +1235,42 @@ def test_place_move_edit_and_delete_lights_then_export(page: Page, server_url: s
     ]
 
 
+def test_export_dialog_blocks_draft_shortcuts(page: Page, server_url, tmp_path):
+    open_walls_step(page, server_url, tmp_path)
+    page.get_by_role("button", name="Wall 1", exact=True).click()
+    sign_off_all(page)
+    page.click("#export")
+    expect(page.locator("#export-dialog")).to_be_visible()
+    page.keyboard.press("Delete")
+    expect(page.locator("#canvas")).to_have_attribute("data-draft", "1/1")
+    page.keyboard.press("Control+z")
+    page.keyboard.press("w")
+    page.click("#export-cancel")
+    expect(page.locator("#canvas")).to_have_attribute("data-selected", "structural")
+    expect(page.locator("#canvas")).to_have_attribute("data-tool", "select")
+    expect(page.locator("#export")).to_be_enabled()
+
+
+def test_download_waits_for_the_selected_export_target(page: Page, server_url, tmp_path):
+    light = {"position": [2, 2], "range": 4, "intensity": 1, "color": "ffffb450", "shadows": True}
+    open_walls_step(page, server_url, tmp_path, lights=[light])
+    sign_off_all(page)
+    page.click("#export")
+    download = page.locator("#export-download")
+    expect(download).to_be_visible()
+    expect(download).to_be_enabled()
+    pending = []
+    page.route("**/api/export", lambda route: pending.append(route))
+    with page.expect_request("**/api/export"):
+        page.select_option("#export-target", "foundry")
+    expect(download).to_be_disabled()
+    pending[0].continue_()
+    with page.expect_download() as info:
+        download.click()
+    assert info.value.suggested_filename == "crypt-foundry.uvtt"
+    assert json.loads(Path(info.value.path()).read_text())["lights"][0]["range"] == 4
+
+
 def test_dialog_target_toggle_changes_range_unit_notes_and_file_name(
     page: Page, server_url: str, tmp_path
 ):
@@ -1285,6 +1321,51 @@ def test_dialog_target_toggle_changes_range_unit_notes_and_file_name(
     with page.expect_download() as info:
         page.click("#export-download")
     assert info.value.suggested_filename == "torch-smoke.uvtt"
+
+
+def test_drop_during_detection_does_not_apply_the_previous_draft(page: Page, server_url, tmp_path):
+    page.goto(server_url)
+    path = gridded_mat(tmp_path)
+    page.set_input_files("#file", path)
+    pending = []
+    page.route("**/api/detect", lambda route: pending.append(route))
+    with page.expect_request("**/api/detect"):
+        page.click("#confirm")
+    expect(page.locator("#spinner")).to_be_visible()
+    page.evaluate(
+        """bytes => {
+            const dataTransfer = new DataTransfer();
+            dataTransfer.items.add(new File([new Uint8Array(bytes)], "other.png"));
+            document.querySelector("#stage").dispatchEvent(new DragEvent("drop", {dataTransfer}));
+        }""",
+        list(path.read_bytes()),
+    )
+    expect(page.locator("#status")).to_contain_text("other.png")
+    pending[0].fulfill(
+        json={
+            "structural_walls": [{"points": [[1, 1], [7, 1]], "source": "detector"}],
+            "object_outlines": [],
+            "auto_strategy": "floor-boundary",
+            "strategy_used": "floor-boundary",
+        }
+    )
+    expect(page.locator("#spinner")).to_be_hidden()
+    expect(page.locator("#grid-step")).to_be_visible()
+    expect(page.locator("#review")).to_be_hidden()
+    page.set_input_files("#file", path)
+    expect(page.locator("#status")).to_contain_text("grid.png")
+
+
+def test_reopening_same_battlemat_always_restores_the_draft(page: Page, server_url, tmp_path):
+    open_walls_step(page, server_url, tmp_path)
+    for category in ("walls", "portals", "lights"):
+        page.click(f"#signoff-{category}")
+        before = signed(page)
+        expect(page.locator("#undo")).to_be_enabled()
+        page.set_input_files("#file", [])
+        reopen(page, tmp_path)
+        expect(page.locator("#undo")).to_be_disabled()
+        assert signed(page) == before
 
 
 def test_parallel_tabs_keep_same_battlemat_signoffs_separate(page: Page, server_url, tmp_path):

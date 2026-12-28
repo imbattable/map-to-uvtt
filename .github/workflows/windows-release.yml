@@ -13,6 +13,8 @@ jobs:
 
   package:
     needs: checks
+    env:
+      MAP_TO_UVTT_ZIP: dist\map-to-uvtt-${{ github.ref_name }}-windows-x64.zip
     permissions:
       contents: write
     runs-on: windows-latest
@@ -33,11 +35,9 @@ jobs:
         run: uv run --locked --no-dev --group package scripts\package_windows.py
       - run: uv run --locked playwright install chromium
       - name: Test extracted executable
-        env:
-          MAP_TO_UVTT_ZIP: dist\map-to-uvtt-windows-x64.zip
         run: uv run --locked pytest tests\test_e2e.py -k portable_zip
       - name: Create draft only
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:GITHUB_REF_NAME dist\map-to-uvtt-windows-x64.zip --draft --verify-tag --title "map-to-uvtt $env:GITHUB_REF_NAME" --notes-file docs\windows-release.txt
+          gh release create $env:GITHUB_REF_NAME $env:MAP_TO_UVTT_ZIP --draft --verify-tag --title "map-to-uvtt $env:GITHUB_REF_NAME" --notes-file docs\windows-release.txt

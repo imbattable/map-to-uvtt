@@ -8,7 +8,7 @@ You review the draft in your browser. The battlemat stays on your computer.
 
 ### Windows 11 x64
 
-1. Download `map-to-uvtt-windows-x64.zip` from the
+1. Download the Windows ZIP (`map-to-uvtt-vX.Y.Z-windows-x64.zip`) from the
    [latest release](https://github.com/imbattable/map-to-uvtt/releases/latest).
    If there is no public release yet, [run from source](#run-from-source).
 2. Select **Extract All**. Keep the files together in the extracted folder.
@@ -148,7 +148,7 @@ uv run --locked playwright install chromium
 $env:UV_PROJECT_ENVIRONMENT = 'build\.venv'
 uv run --locked --no-dev --group package scripts\package_windows.py
 Remove-Item Env:UV_PROJECT_ENVIRONMENT
-$env:MAP_TO_UVTT_ZIP = 'dist\map-to-uvtt-windows-x64.zip'
+$env:MAP_TO_UVTT_ZIP = "dist\map-to-uvtt-v$(uv version --short)-windows-x64.zip"
 uv run --locked pytest tests\test_e2e.py -k portable_zip
 Remove-Item Env:MAP_TO_UVTT_ZIP
 ```

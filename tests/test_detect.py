@@ -18,6 +18,42 @@ def test_detector_handles_a_battlemat_smaller_than_one_grid_square():
     assert detect_draft(rgb, 400).editor_walls == []
 
 
+@pytest.mark.parametrize("transpose", [False, True])
+def test_off_grid_dark_walls_with_framed_inserts(transpose):
+    image = Image.new("RGB", (440, 400), (128, 143, 90))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((98, 62, 387, 301), fill=(76, 65, 72), outline=(22, 22, 28), width=10)
+    draw.rectangle((58, 102, 107, 261), outline=(22, 22, 28), width=10)
+    for x, width in [(125, 28), (218, 50), (326, 28)]:
+        draw.rectangle((x, 295, x + width - 1, 298), fill=(151, 106, 126))
+    # A reflection along one edge of the top wall is not a framed portal.
+    draw.rectangle((160, 62, 185, 68), fill=(151, 106, 126))
+    rgb = np.asarray(image)
+    draft = detect_draft(rgb.transpose(1, 0, 2) if transpose else rgb, PPG, "paired-edges")
+    assert len(draft.portals) == 3
+    assert all(not p["freestanding"] for p in draft.portals)
+    ends = {end for portal in draft.portals for end in portal["bounds"]}
+    assert ends <= {p for wall in draft.structural_walls for p in (wall[0], wall[-1])}
+    points = {(y, x) if transpose else (x, y) for wall in draft.structural_walls for x, y in wall}
+    for x, y in [(63, 107), (63, 257), (103, 67), (383, 67), (383, 297)]:
+        assert min(math.dist((x / PPG, y / PPG), point) for point in points) < 0.1
+
+
+def test_dark_frame_does_not_hide_a_lighter_partition():
+    image = Image.new("RGB", (400, 400), "tan")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((75, 75, 324, 324), outline=(22, 22, 28), width=10)
+    draw.rectangle((196, 85, 203, 314), fill=(75, 75, 75))
+    for x in (115, 240):
+        draw.rectangle((x, 318, x + 39, 321), fill=(151, 106, 126))
+    draft = detect_draft(np.asarray(image), PPG, "paired-edges")
+    assert any(
+        abs(x - 5) < 0.15 and abs(u - 5) < 0.15 and min(y, v) < 5 < max(y, v)
+        for wall in draft.structural_walls
+        for (x, y), (u, v) in zip(wall, wall[1:], strict=False)
+    )
+
+
 def void_room() -> bytes:
     """10x10 grid squares: uniform dark void with a light floor room from (2,2) to (8,8)."""
     image = Image.new("RGB", (400, 400), (25, 25, 30))

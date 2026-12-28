@@ -46,7 +46,9 @@ At least one grid square must fit in the image. If detection would exceed
 100 megapixels at 40 pixels per square, choose a larger grid size.
 
 1. Drop a battlemat into the editor or use the **Battlemat** file picker.
-2. Choose a grid size or enter the number of pixels per square. Select
+2. Choose a grid size or enter the number of pixels per square. The editor
+   uses dimensions such as `14x12` in the filename as a hint if they fit
+   both image axes and no clear drawn grid takes priority. Select
    **Confirm grid** to detect walls, portals and lights.
 3. Check the draft against the battlemat. Correct any mistakes, then select
    **Sign off walls**, **Sign off portals** and **Sign off lights**.
@@ -85,6 +87,8 @@ full painted face of a north wall visible.
 
 With **Wall centrelines** (`paired-edges`), the detector follows the middle
 of straight and curved walls. Gaps between them can indicate portals.
+On closed networks of thick dark walls, repeated light inserts can also
+indicate doors or windows between grid lines.
 
 Only closed loops up to two grid squares across qualify as object outlines.
 A detected portal cuts the nearest straight structural wall that spans both

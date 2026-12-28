@@ -45,7 +45,9 @@ def detect_lights(rgb: np.ndarray, ppg: float) -> list[dict]:
     # can still read clearly at smaller sizes.
     inner = cv2.erode(support, kernel)
     core = cv2.erode(inner, kernel)
-    hot = (v >= 245) & ((core > 0) | ((inner > 0) & (s >= 200)))
+    # A pale highlight can share the saturated interior of the same flame.
+    saturated = cv2.dilate(inner * (s >= 200), kernel)
+    hot = (v >= 245) & ((core > 0) | ((inner > 0) & (saturated > 0)))
     highlights = np.bincount(component_ids[hot].astype(np.intp), minlength=n)
     points = [
         centroids[i] / g

@@ -1,5 +1,7 @@
 """Square grid detection: periodicity of edge projections over sizes that tile the image exactly."""
 
+import re
+
 import cv2
 import numpy as np
 from PIL import Image
@@ -27,14 +29,15 @@ def _profile_scores(profile: np.ndarray, sizes: list[int]) -> dict[int, float]:
     return scores
 
 
-def _drawn_lines(profile: np.ndarray, step: int) -> bool:
-    """Look for a one- or two-pixel stroke at the same phase in successive cells."""
+def _drawn_lines(profile: np.ndarray, step: int, flank: int = 2) -> bool:
+    """Look for a stroke at the same phase in successive cells."""
     # A stroke must contrast with both flanks, not just mark a change of tile.
     # Center each window on an interior boundary; the border may not be drawn.
     start = step // 2
     stop = len(profile) - step + start
     middle = profile[start:stop]
-    left, right = profile[start - 2 : stop - 2], profile[start + 2 : stop + 2]
+    left = profile[start - flank : stop - flank]
+    right = profile[start + flank : stop + flank]
     dark = middle + 16 <= np.minimum(left, right)
     light = middle - 16 >= np.maximum(left, right)
     return bool((dark | light).reshape(-1, step).all(axis=0).any())
@@ -61,7 +64,7 @@ def _alternating_edges(gray: np.ndarray, step: int) -> bool:
     return True
 
 
-def detect_grid(image: Image.Image) -> tuple[int | None, list[int]]:
+def detect_grid(image: Image.Image, filename: str = "") -> tuple[int | None, list[int]]:
     """Return the top grid size and up to three runner-up sizes (no confidence score)."""
     width, height = image.size
     sizes = [
@@ -77,4 +80,17 @@ def detect_grid(image: Image.Image) -> tuple[int | None, list[int]]:
     ranked = sorted(sizes, key=lambda s: (-min(across[s], down[s]), s))
     if len(ranked) > 1 and ranked[1] == 2 * ranked[0] and _alternating_edges(gray, ranked[0]):
         ranked[0], ranked[1] = ranked[1], ranked[0]
+    # Gridless art often has stronger repeats at half the advertised grid size.
+    dimensions = re.findall(r"(?<!\d)(\d{1,5})[xX](\d{1,5})(?!\d)", filename)
+    if len(dimensions) == 1:
+        cols, rows = map(int, dimensions[0])
+        for size in ranked[1:]:
+            if (cols * size, rows * size) == image.size:
+                if not all(
+                    _drawn_lines(profile, ranked[0]) or _drawn_lines(profile, ranked[0], 4)
+                    for profile in (gray.mean(axis=0), gray.mean(axis=1))
+                ):
+                    ranked.remove(size)
+                    ranked.insert(0, size)
+                break
     return ranked[0], ranked[1 : 1 + MAX_RUNNERS_UP]

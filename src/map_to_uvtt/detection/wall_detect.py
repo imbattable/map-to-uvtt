@@ -13,6 +13,7 @@ import numpy as np
 from map_to_uvtt.detection.common import (
     Crossing,
     Point,
+    Polyline,
     Segment,
     WallBand,
     WallStrategy,
@@ -792,6 +793,62 @@ def _merge_runs(
         a, b = round(start / scale, 6), round(len(flags) / scale, 6)
         segs.append(((coord, a), (coord, b)) if vertical else ((a, coord), (b, coord)))
     return segs
+
+
+def _dark_runs(gray: np.ndarray, scale: int) -> list[_PartitionRun]:
+    kernel = np.ones((1, round(0.6 * scale) | 1), np.uint8)
+    bands = cv2.morphologyEx((gray < 40).astype(np.uint8), cv2.MORPH_OPEN, kernel)
+    stats = cv2.connectedComponentsWithStats(bands)[2]
+    return [
+        _PartitionRun(float(y + h / 2) / scale, int(x) / scale, int(x + w) / scale)
+        for x, y, w, h, area in stats[1:]
+        if 0.15 * scale <= h <= 0.4 * scale and area >= 0.7 * w * h
+    ]
+
+
+def framed_walls(
+    rgb: np.ndarray, ppg: float, bands: list[WallBand]
+) -> tuple[list[Polyline], list[Segment]] | None:
+    """Recover a closed network of ink bands with repeated light insets off the grid."""
+    img, scale = resize_to_ppg(rgb, ppg)
+    gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
+    horizontal, vertical = _dark_runs(gray, scale), _dark_runs(gray.T, scale)
+    walls: list[Polyline] = []
+    portals: list[Segment] = []
+    for upright, runs, cross, image in (
+        (False, horizontal, vertical, gray),
+        (True, vertical, horizontal, gray.T),
+    ):
+        for run in runs:
+            joints = sorted(other.centre for other in cross if _runs_cross(run, other))
+            # Do not replace the general detector with a partial floor plan.
+            if len(joints) < 2 or joints[0] - run.lo > 0.25 or run.hi - joints[-1] > 0.25:
+                return None
+            y = round(run.centre * scale)
+            # An insert retains dark rails on both sides, unlike a break in the wall.
+            rail = round(0.075 * scale)
+            bright = (image[y] >= 55) & (image[y - rail] < 40) & (image[y + rail - 1] < 40)
+            inserts = _merge_runs(bright, run.centre, vertical=upright, scale=scale)
+            for lo, hi in zip(joints, joints[1:], strict=False):
+                walls.append(
+                    [(run.centre, lo), (run.centre, hi)]
+                    if upright
+                    else [(lo, run.centre), (hi, run.centre)]
+                )
+                for a, b in inserts:
+                    start, end = a[int(upright)], b[int(upright)]
+                    if lo < start < end < hi and 0.5 <= end - start <= 2:
+                        portals.append((a, b))
+    if len(portals) < 2:
+        return None
+    # Long paired edges away from the frame can be lighter interior partitions.
+    for band in bands:
+        a, b = band.centreline
+        if math.dist(a, b) >= 2:
+            middle = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            if all(dist_to_segment(middle, (p, q)) > 0.25 for p, q in walls):
+                return None
+    return walls, portals
 
 
 def _upright_wall_faces(

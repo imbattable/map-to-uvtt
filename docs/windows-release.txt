@@ -1,5 +1,13 @@
 Windows 11 x64
 
+Changes in 0.1.1
+
+- The editor uses grid dimensions in filenames such as 14x12 when they fit the image.
+- Wall centrelines can now follow thick dark walls and find framed doors and windows between grid lines.
+- Light detection finds more small flames with pale centres.
+
+Installation
+
 1. Download map-to-uvtt-windows-x64.zip below, not the source code.
 2. Select Extract All. Use a new folder for each version.
 3. Open the extracted folder and double-click map-to-uvtt.exe. Keep the files together.

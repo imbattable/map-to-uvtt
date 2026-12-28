@@ -311,7 +311,7 @@ def _evaluate_case(root: Path, case: Case, probe_set: ProbeSet | None = None) ->
         )
     key = _load_key(key_path)
     with Image.open(image_path) as image:
-        top, runners_up = detect_grid(image)
+        top, runners_up = detect_grid(image, image_path.name)
         rgb = np.asarray(image.convert("RGB"))
     # The battlemat and the image embedded in its answer key may differ in resolution.
     ppg = rgb.shape[1] / key["size"][0]

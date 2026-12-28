@@ -208,7 +208,7 @@ def create_app(*, tabs: EditorTabs | None = None) -> FastAPI:
     @app.post("/api/grid")
     def grid(file: UploadFile) -> dict:
         battlemat = read_battlemat(file)
-        top, runners_up = detect_grid(battlemat.image)
+        top, runners_up = detect_grid(battlemat.image, battlemat.source.name)
         return {
             "width": battlemat.width,
             "height": battlemat.height,

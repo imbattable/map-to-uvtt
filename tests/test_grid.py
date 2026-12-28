@@ -90,3 +90,14 @@ def test_grid_api_offers_faint_grid_when_every_second_line_is_heavier():
 
 def test_grid_api_requires_an_image():
     assert client().post("/api/grid").status_code == 422
+
+
+def test_filename_dimensions_must_fit_both_axes_of_a_gridless_map():
+    data = png(Image.new("RGB", (800, 600), "tan"))
+    assert post_grid(data, "Lodge - 8x6.jpg").json()["size"] == 100
+    assert post_grid(data, "Lodge - 8x5.jpg").json()["size"] == 50
+    assert post_grid(png(gridded(800, 600, 50)), "8x6.png").json()["size"] == 50
+    thick = np.full((600, 800), 200, dtype=np.uint8)
+    for offset in range(6):
+        thick[offset::50, :] = thick[:, offset::50] = 20
+    assert post_grid(png(Image.fromarray(thick)), "8x6.png").json()["size"] == 50

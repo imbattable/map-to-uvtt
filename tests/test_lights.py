@@ -92,6 +92,14 @@ def test_small_saturated_flame_with_a_softer_rim_still_counts():
     assert [light["position"] for light in detect(png(room))["lights"]] == [[4.5, 3.5]]
 
 
+def test_small_flame_with_a_pale_centre_and_saturated_rim():
+    room = Image.open(io.BytesIO(flame_room((226, 140, 30), radius=2)))
+    draw = ImageDraw.Draw(room)
+    draw.line((179, 140, 181, 140), (248, 180, 45))
+    draw.point((180, 140), (248, 192, 84))
+    assert [light["position"] for light in detect(png(room))["lights"]] == [[4.5, 3.5]]
+
+
 @pytest.mark.parametrize("color,radius", [((255, 225, 100), 5), ((255, 140, 20), 3)])
 def test_white_hot_flame_beside_a_white_decoration(color, radius):
     room = Image.open(io.BytesIO(flame_room(color, radius)))

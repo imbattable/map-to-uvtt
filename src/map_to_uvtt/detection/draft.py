@@ -9,7 +9,12 @@ from map_to_uvtt.detection.curved_walls import detect_curved_walls
 from map_to_uvtt.detection.painted_portals import fit_jambs, painted_portals
 from map_to_uvtt.detection.portals import Portal, place_portals
 from map_to_uvtt.detection.wall_cleanup import clean_walls
-from map_to_uvtt.detection.wall_detect import detect_walls, pick_strategy, pixel_floor_walls
+from map_to_uvtt.detection.wall_detect import (
+    detect_walls,
+    framed_walls,
+    pick_strategy,
+    pixel_floor_walls,
+)
 
 
 @dataclass
@@ -33,14 +38,21 @@ def detect_draft(rgb: np.ndarray, ppg: float, strategy: WallStrategy | None = No
         structural, outlines = clean_walls(pixel.segments, width / ppg, height / ppg, pixel.blocked)
     else:
         segments, blocked = detect_walls(rgb, ppg, used, auto=auto)
+        framed = None
         if used == "paired-edges":
             bands = [s for s in segments if isinstance(s, WallBand)]
             curved = detect_curved_walls(rgb, ppg, bands)
+            if curved is None:
+                framed = framed_walls(rgb, ppg, bands)
         else:
             curved = None
         if curved is not None:
             structural, outlines = curved.structural_walls, curved.object_outlines
             extra_portals = curved.gap_portals
+        elif framed is not None:
+            structural, extra_portals = framed
+            outlines = []
+            require_wood_gap = True
         else:
             structural, outlines = clean_walls(segments, width / ppg, height / ppg, blocked)
             if used == "paired-edges":

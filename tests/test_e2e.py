@@ -34,10 +34,62 @@ def serve(app):
     thread.join(timeout=5)
 
 
-@pytest.fixture
+_DEFAULT_VIEWPORT = {"width": 1280, "height": 720}
+
+
+def _png_bytes(width: int, height: int, color: tuple[int, int, int]) -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (width, height), color).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+_CRYPT_PNG = _png_bytes(400, 400, (60, 160, 60))
+_SMALL_PNG = _png_bytes(300, 200, (60, 160, 60))
+
+
+@pytest.fixture(scope="module")
 def server_url():
     with serve(create_app()) as url:
         yield url
+
+
+@pytest.fixture(scope="module")
+def _e2e_context(browser):
+    context = browser.new_context(viewport=_DEFAULT_VIEWPORT)
+    primary = context.new_page()
+    cdp = context.new_cdp_session(primary)
+    yield context, [primary, cdp]
+    context.close()
+
+
+@pytest.fixture
+def page(_e2e_context, server_url):
+    context, slot = _e2e_context
+    if slot[0].is_closed():
+        slot[0] = context.new_page()
+        slot[1] = context.new_cdp_session(slot[0])
+    p = slot[0]
+    yield p
+    for extra in list(context.pages):
+        if extra is not p:
+            extra.close()
+    if p.is_closed():
+        slot[0] = context.new_page()
+        slot[1] = context.new_cdp_session(slot[0])
+    else:
+        impl = getattr(p, "_impl_obj", None)
+        if impl is not None:
+            impl.remove_all_listeners("dialog")
+        p.unroute_all(behavior="ignoreErrors")
+        for btn in ("left", "middle", "right"):
+            p.mouse.up(button=btn)
+        for key in ("Alt", "Control", "Shift", "Meta"):
+            p.keyboard.up(key)
+        p.goto("about:blank")
+        if p.viewport_size != _DEFAULT_VIEWPORT:
+            p.set_viewport_size(_DEFAULT_VIEWPORT)
+    slot[1].send("Storage.clearDataForOrigin", {"origin": server_url, "storageTypes": "all"})
+    context.clear_cookies()
 
 
 def test_editor_links_installed_version_to_latest_release(page: Page, server_url):
@@ -50,13 +102,11 @@ def test_editor_links_installed_version_to_latest_release(page: Page, server_url
 
 
 def test_battlemat_given_at_launch_opens_and_survives_reload(page: Page, server_url):
-    buf = io.BytesIO()
-    Image.new("RGB", (300, 200), (60, 160, 60)).save(buf, format="PNG")
     identity = page.request.get(server_url + "/api/instance").json()["identity"]
     tab = page.request.post(
         server_url + "/api/launch?name=launch.png",
         headers={"X-Map-To-Uvtt-Instance": identity},
-        data=buf.getvalue(),
+        data=_SMALL_PNG,
     ).json()["id"]
     page.goto(f"{server_url}?tab={tab}")
     expect(page.locator("#status")).to_contain_text("launch.png (300×200)")
@@ -75,10 +125,8 @@ COUNT_RED = """() => {
 
 
 def test_open_battlemat_type_grid_and_zoom(page: Page, server_url: str, tmp_path):
-    buf = io.BytesIO()
-    Image.new("RGB", (300, 200), (60, 160, 60)).save(buf, format="PNG")
     path = tmp_path / "mat.png"
-    path.write_bytes(buf.getvalue())
+    path.write_bytes(_SMALL_PNG)
 
     page.goto(server_url)
     page.set_input_files("#file", str(path))
@@ -324,10 +372,8 @@ def test_draft_panel_stays_open_while_inventory_groups_fold(page: Page, server_u
 def test_confirm_grid_shows_spinner_then_walls_step_with_both_layers(
     page: Page, server_url: str, tmp_path
 ):
-    buf = io.BytesIO()
-    Image.new("RGB", (400, 400), (60, 160, 60)).save(buf, format="PNG")
     path = tmp_path / "mat.png"
-    path.write_bytes(buf.getvalue())
+    path.write_bytes(_CRYPT_PNG)
 
     pending = []
     page.route("**/api/detect", lambda route: pending.append(route))
@@ -376,10 +422,8 @@ def test_failed_wall_detection_restores_strategy(page: Page, server_url, tmp_pat
 def test_switch_wall_strategy_confirms_lost_edits_and_replaces_walls(
     page: Page, server_url: str, tmp_path
 ):
-    buf = io.BytesIO()
-    Image.new("RGB", (400, 400), (60, 160, 60)).save(buf, format="PNG")
     path = tmp_path / "mat.png"
-    path.write_bytes(buf.getvalue())
+    path.write_bytes(_CRYPT_PNG)
     gm_wall = {"points": [[2, 2], [3, 2]], "source": "gm-edited"}
     page.route(
         "**/api/detect",
@@ -434,10 +478,8 @@ def test_switch_wall_strategy_confirms_lost_edits_and_replaces_walls(
 
 
 def test_detect_export_shows_summary_and_downloads_uvtt(page: Page, server_url: str, tmp_path):
-    buf = io.BytesIO()
-    Image.new("RGB", (400, 400), (60, 160, 60)).save(buf, format="PNG")
     path = tmp_path / "crypt.png"
-    path.write_bytes(buf.getvalue())
+    path.write_bytes(_CRYPT_PNG)
     page.route(
         "**/api/detect",
         lambda route: route.fulfill(
@@ -482,10 +524,8 @@ DOOR = [0, 176, 80]
 def test_portals_are_drawn_without_a_step_and_export_contains_them(
     page: Page, server_url: str, tmp_path
 ):
-    buf = io.BytesIO()
-    Image.new("RGB", (400, 400), (60, 160, 60)).save(buf, format="PNG")
     path = tmp_path / "crypt.png"
-    path.write_bytes(buf.getvalue())
+    path.write_bytes(_CRYPT_PNG)
     portal = {
         "position": [5, 5],
         "bounds": [[4, 5], [6, 5]],
@@ -539,10 +579,8 @@ def test_portals_are_drawn_without_a_step_and_export_contains_them(
 def test_edit_portals_toggle_move_bounds_delete_and_windows_note(
     page: Page, server_url: str, tmp_path
 ):
-    buf = io.BytesIO()
-    Image.new("RGB", (400, 400), (60, 160, 60)).save(buf, format="PNG")
     path = tmp_path / "crypt.png"
-    path.write_bytes(buf.getvalue())
+    path.write_bytes(_CRYPT_PNG)
     portal = {
         "position": [5, 5],
         "bounds": [[4, 5], [6, 5]],
@@ -631,10 +669,8 @@ def open_walls_step(
     structural=None,
 ):
     """Opens a mocked draft: one structural wall and one square outline, plus any extras."""
-    buf = io.BytesIO()
-    Image.new("RGB", (400, 400), (60, 160, 60)).save(buf, format="PNG")
     path = tmp_path / "crypt.png"
-    path.write_bytes(buf.getvalue())
+    path.write_bytes(_CRYPT_PNG)
     page.route(
         "**/api/detect",
         lambda route: route.fulfill(

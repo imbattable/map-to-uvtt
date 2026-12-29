@@ -82,13 +82,15 @@ def _coarse_centers(rgb: np.ndarray, ppg: float) -> list[Point]:
     r_max = int(min(MAX_RADIUS * cg, min(ch, cw) * 0.48))
     if r_min >= r_max:
         return []
-    acc = np.zeros((ch, cw), dtype=np.float32)
+    acc_flat = np.zeros(ch * cw, dtype=np.float32)
     for sign in (-1.0, 1.0):
         for r in range(r_min, r_max + 1, 2):
             cx = np.rint(xs + sign * r * ux).astype(np.int32)
             cy = np.rint(ys + sign * r * uy).astype(np.int32)
             ok = (cx >= 0) & (cx < cw) & (cy >= 0) & (cy < ch)
-            np.add.at(acc, (cy[ok], cx[ok]), 1.0 / math.sqrt(r))
+            counts = np.bincount(cy[ok] * cw + cx[ok], minlength=ch * cw)
+            acc_flat += counts.astype(np.float32) * (1.0 / math.sqrt(r))
+    acc = acc_flat.reshape(ch, cw)
     acc_blur = cv2.GaussianBlur(acc, (0, 0), 1.5)
     k = max(3, int(2 * cg) | 1)
     dil = cv2.dilate(acc_blur, np.ones((k, k), np.uint8))
@@ -195,18 +197,28 @@ def _find_curved_bands(rgb: np.ndarray, ppg: float) -> tuple[list[CurvedBand], _
     if max_r <= MIN_RADIUS + MIN_BAND_WIDTH:
         return [], work
     thetas = np.linspace(0, 2 * math.pi, 180, endpoint=False)
-    cos_t = np.cos(thetas)[None, :]
-    sin_t = np.sin(thetas)[None, :]
+    cos_t = np.cos(thetas).astype(np.float32)[None, :]
+    sin_t = np.sin(thetas).astype(np.float32)[None, :]
     rs = np.arange(MIN_RADIUS, max_r, 0.05)
+    dr_cos = rs[:, None] * g * np.cos(thetas)[None, :]
+    dr_sin = rs[:, None] * g * np.sin(thetas)[None, :]
+    # (gr, gt) is a rotation of (gx, gy), so hypot(gr, gt) == hypot(gx, gy) for every angle.
+    thresh = np.maximum(np.float32(25.0), np.float32(0.85) * np.hypot(gx, gy))
+    gx_f, gy_f, th_f = gx.ravel(), gy.ravel(), thresh.ravel()
+
+    def radial_cov_from_base(
+        base_xs: np.ndarray, base_ys: np.ndarray, shift_x: int, shift_y: int
+    ) -> np.ndarray:
+        xs = np.clip(base_xs + shift_x, 0, w - 1)
+        ys = np.clip(base_ys + shift_y, 0, h - 1)
+        idx = ys * w + xs
+        gr = gx_f[idx] * cos_t + gy_f[idx] * sin_t
+        return (np.abs(gr) > th_f[idx]).mean(axis=1)
 
     def radial_cov(cx: float, cy: float) -> np.ndarray:
-        xs = np.clip(np.rint(cx * g + rs[:, None] * g * cos_t).astype(np.int32), 0, w - 1)
-        ys = np.clip(np.rint(cy * g + rs[:, None] * g * sin_t).astype(np.int32), 0, h - 1)
-        gr = gx[ys, xs] * cos_t + gy[ys, xs] * sin_t
-        gt = -gx[ys, xs] * sin_t + gy[ys, xs] * cos_t
-        mag = np.hypot(gr, gt)
-        aligned = (np.abs(gr) > 25.0) & (np.abs(gr) > 0.85 * np.maximum(mag, 1e-6))
-        return aligned.mean(axis=1)
+        base_xs = np.rint(cx * g + dr_cos).astype(np.int32)
+        base_ys = np.rint(cy * g + dr_sin).astype(np.int32)
+        return radial_cov_from_base(base_xs, base_ys, 0, 0)
 
     def best_pair_score(cov: np.ndarray) -> float:
         hi_idx = np.flatnonzero(cov >= MIN_EDGE_COV)
@@ -229,18 +241,33 @@ def _find_curved_bands(rgb: np.ndarray, ppg: float) -> tuple[list[CurvedBand], _
     for cx0, cy0 in peaks:
         best_s = -1.0
         best_c = (cx0, cy0)
+        best_cov: np.ndarray | None = None
         for step, span in ((0.15, 0.45), (0.05, 0.15)):
             bx, by = best_c
+            # step * g is exact integer pixels at standard work_ppg=40; otherwise fall back.
+            step_px = step * g
+            exact_int = abs(step_px - round(step_px)) < 1e-6
+            base_xs = np.rint(bx * g + dr_cos).astype(np.int32) if exact_int else None
+            base_ys = np.rint(by * g + dr_sin).astype(np.int32) if exact_int else None
             for dx in np.arange(-span, span + 1e-6, step):
                 for dy in np.arange(-span, span + 1e-6, step):
-                    s = best_pair_score(radial_cov(bx + float(dx), by + float(dy)))
+                    if step == 0.05 and abs(float(dx)) < 1e-6 and abs(float(dy)) < 1e-6:
+                        continue
+                    if base_xs is not None and base_ys is not None:
+                        cov = radial_cov_from_base(
+                            base_xs, base_ys, round(float(dx) * g), round(float(dy) * g)
+                        )
+                    else:
+                        cov = radial_cov(bx + float(dx), by + float(dy))
+                    s = best_pair_score(cov)
                     if s > best_s:
                         best_s = s
                         best_c = (bx + float(dx), by + float(dy))
-        if best_s < 2 * MIN_EDGE_COV:
+                        best_cov = cov
+        if best_s < 2 * MIN_EDGE_COV or best_cov is None:
             continue
         cx, cy = best_c
-        cov = radial_cov(cx, cy)
+        cov = best_cov
         hi_idx = np.flatnonzero(cov >= MIN_EDGE_COV)
         if len(hi_idx) < 2:
             continue

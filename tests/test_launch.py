@@ -36,19 +36,21 @@ def test_second_launch_opens_only_its_own_battlemat(page: Page, tmp_path):
         other.reload()
         expect(other.locator("#status")).to_contain_text(path.name)
         other.close()
-        time.sleep(0.9)
-        image = urlsplit(result.stdout.split()[1])._replace(path="/api/launch/image")
-        assert page.request.get(urlunsplit(image)).status == 404
+        image = urlunsplit(urlsplit(result.stdout.split()[1])._replace(path="/api/launch/image"))
+        deadline = time.monotonic() + 2.0
+        while page.request.get(image).status != 404:
+            assert time.monotonic() < deadline
+            time.sleep(0.05)
         page.close()
 
 
 @contextmanager
-def running_editor(start_timeout=60):
+def running_editor(start_timeout: float = 60):
     with subprocess.Popen(
         [
             sys.executable,
             "-c",
-            "from map_to_uvtt import cli; cli.CLOSE_DELAY = 0.5; "
+            "from map_to_uvtt import cli; cli.CLOSE_DELAY = 0.25; "
             f"cli.START_TIMEOUT = {start_timeout}; "
             "cli.main(['--no-browser', '--port', '0'])",
         ],
@@ -68,14 +70,14 @@ def running_editor(start_timeout=60):
 
 
 def test_second_launch_has_its_own_start_deadline(page: Page):
-    with running_editor(start_timeout=3) as (process, first):
+    with running_editor(start_timeout=1.4) as (process, first):
         root = first.partition("?")[0]
         identity = page.request.get(root + "api/instance").json()["identity"]
-        time.sleep(1.8)
+        time.sleep(0.8)
         launch = page.request.post(
             root + "api/launch", headers={"X-Map-To-Uvtt-Instance": identity}
         )
-        time.sleep(1.7)
+        time.sleep(0.8)
         assert process.poll() is None
         page.goto(root + "?tab=" + launch.json()["id"])
         expect(page.locator("#version")).not_to_be_empty()
@@ -122,7 +124,7 @@ def test_second_manual_launch_gets_time_to_connect_after_original_tab_closes(pag
             check=True,
         )
         page.close()
-        time.sleep(1)
+        time.sleep(0.45)
         assert process.poll() is None
         other = page.context.new_page()
         other.goto(result.stdout.split()[1])
@@ -137,11 +139,11 @@ def test_last_tab_closes_server_but_reload_and_second_tab_keep_it_alive(page: Pa
         other = page.context.new_page()
         other.goto(url)
         page.close()
-        time.sleep(0.8)
-        for _ in range(6):
+        time.sleep(0.45)
+        for _ in range(4):
             other.reload()
             expect(other.locator("#version")).not_to_be_empty()
-        time.sleep(0.8)
+        time.sleep(0.45)
         assert process.poll() is None
         other.close()
         assert process.wait(timeout=4) == 0

@@ -114,10 +114,12 @@ def _thin_partition_ridge(
         even1 = (c > n1) & (np.abs(c - n2) < 1e-4) & (c > n2_far)
         even2 = (c > n2) & (np.abs(c - n1) < 1e-4) & (c > n1_far)
         ridge |= in_band & (odd | even1 | even2)
-    _, ridge_ids = cv2.connectedComponents(ridge.astype(np.uint8), connectivity=8)
-    keep = np.unique(ridge_ids[real_tv & ridge])
-    keep = keep[keep > 0]
-    return np.isin(ridge_ids, keep)
+    n_ridge, ridge_ids_raw = cv2.connectedComponents(ridge.astype(np.uint8), connectivity=8)
+    ridge_ids = np.asarray(ridge_ids_raw, dtype=np.int32)
+    keep_ridge = np.zeros(n_ridge, dtype=bool)
+    keep_ridge[ridge_ids[real_tv & ridge]] = True
+    keep_ridge[0] = False
+    return keep_ridge[ridge_ids]
 
 
 def _face_runs(points: np.ndarray, scale: int) -> tuple[np.ndarray, list[tuple[int, int, int]]]:
@@ -348,16 +350,23 @@ def _floor_features(
     floor = cv2.morphologyEx(
         cv2.morphologyEx(floor, cv2.MORPH_OPEN, kernel), cv2.MORPH_CLOSE, kernel
     )
-    n, component_of, stats, _ = cv2.connectedComponentsWithStats(floor)
-    large = [i for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] >= 2 * work_ppg**2]
-    floor = np.isin(component_of, large).astype(np.uint8)
+    _, component_of_raw, stats, _ = cv2.connectedComponentsWithStats(floor)
+    component_of = np.asarray(component_of_raw, dtype=np.int32)
+    keep_floor = stats[:, cv2.CC_STAT_AREA] >= 2 * work_ppg**2
+    keep_floor[0] = False
+    floor = keep_floor[component_of].astype(np.uint8)
     # fill small holes (furniture, pools) but keep big ones (rock pillars inside a cave)
-    n, component_of, stats, _ = cv2.connectedComponentsWithStats(1 - floor)
-    for i in range(1, n):
-        x, y, w, h, area = stats[i]
-        touches = x == 0 or y == 0 or x + w == floor.shape[1] or y + h == floor.shape[0]
-        if not touches and area < 1.5 * work_ppg**2:
-            floor[component_of == i] = 1
+    _, component_of_raw, stats, _ = cv2.connectedComponentsWithStats(1 - floor)
+    component_of = np.asarray(component_of_raw, dtype=np.int32)
+    touches = (
+        (stats[:, cv2.CC_STAT_LEFT] == 0)
+        | (stats[:, cv2.CC_STAT_TOP] == 0)
+        | (stats[:, cv2.CC_STAT_LEFT] + stats[:, cv2.CC_STAT_WIDTH] == floor.shape[1])
+        | (stats[:, cv2.CC_STAT_TOP] + stats[:, cv2.CC_STAT_HEIGHT] == floor.shape[0])
+    )
+    fill = (~touches) & (stats[:, cv2.CC_STAT_AREA] < 1.5 * work_ppg**2)
+    fill[0] = False
+    floor[fill[component_of]] = 1
     # Trim the outer Gaussian-blur halo without breaking narrow doorways or interior holes.
     lab_raw = cv2.cvtColor(img, cv2.COLOR_RGB2LAB).astype(np.float32)
     dist_raw = np.linalg.norm(lab_raw - void, axis=2)
@@ -554,15 +563,19 @@ def _extract_supported_runs(
             span, thick = (h, w) if vertical else (w, h)
             if span < min_span or thick > max_thick:
                 continue
-            comp = component_ids == i
-            kept[comp] = 1
-            ys, xs = np.nonzero(comp)
-            centre = (float(xs.mean()) if vertical else float(ys.mean())) + 0.5
+            sub = component_ids[y : y + h, x : x + w] == i
+            kept[y : y + h, x : x + w][sub] = 1
+            ys, xs = np.nonzero(sub)
+            centre = (float(xs.mean() + x) if vertical else float(ys.mean() + y)) + 0.5
             lo = int(y if vertical else x)
             hi = int((y + h) if vertical else (x + w))
             out.append(
                 _PartitionRun(
-                    centre / work_ppg, lo / work_ppg, hi / work_ppg, int(ys[0]), int(xs[0])
+                    centre / work_ppg,
+                    lo / work_ppg,
+                    hi / work_ppg,
+                    int(ys[0] + y),
+                    int(xs[0] + x),
                 )
             )
         return out, kept
@@ -706,51 +719,126 @@ def paired_edges(rgb: np.ndarray, ppg: float) -> list[WallBand]:
     lab = cv2.cvtColor(img, cv2.COLOR_RGB2LAB)
     gray = cv2.cvtColor(cv2.GaussianBlur(img, (0, 0), 1.0), cv2.COLOR_RGB2GRAY)
     detected = cv2.createLineSegmentDetector().detect(gray)[0]
-    lines = [] if detected is None else (detected.reshape(-1, 4) / work_ppg).tolist()
-    lines = [s for s in lines if math.hypot(s[2] - s[0], s[3] - s[1]) >= 0.3]
+    if detected is None:
+        return []
+    arr = (detected.reshape(-1, 4) / work_ppg).astype(np.float64)
+    dx = arr[:, 2] - arr[:, 0]
+    dy = arr[:, 3] - arr[:, 1]
+    lengths = np.hypot(dx, dy)
+    keep = lengths >= 0.3
+    arr, dx, dy, lengths = arr[keep], dx[keep], dy[keep], lengths[keep]
+    if len(arr) < 2:
+        return []
+    ux = dx / lengths
+    uy = dy / lengths
+    x1, y1, x2, y2 = arr[:, 0], arr[:, 1], arr[:, 2], arr[:, 3]
+    mx = (x1 + x2) * 0.5
+    my = (y1 + y2) * 0.5
     out: list[WallBand] = []
-    for i, (x1, y1, x2, y2) in enumerate(lines):
-        len1 = math.hypot(x2 - x1, y2 - y1)
-        ux, uy = (x2 - x1) / len1, (y2 - y1) / len1
-        for a1, b1, a2, b2 in lines[i + 1 :]:
-            len2 = math.hypot(a2 - a1, b2 - b1)
-            if abs(ux * (b2 - b1) / len2 - uy * (a2 - a1) / len2) > 0.05:
-                continue
-            mx, my = (a1 + a2) / 2, (b1 + b2) / 2
-            signed = (mx - x1) * uy - (my - y1) * ux
-            d = abs(signed)
-            if not (0.1 <= d <= 0.5):
-                continue
-            u = sorted([(a1 - x1) * ux + (b1 - y1) * uy, (a2 - x1) * ux + (b2 - y1) * uy])
-            lo, hi = max(0.0, u[0]), min(len1, u[1])
-            if hi - lo < 0.4:
-                continue
-            sgn = 1 if signed > 0 else -1
-            ox, oy = uy * d / 2 * sgn, -ux * d / 2 * sgn
+    for i in range(len(arr) - 1):
+        ux_i, uy_i = float(ux[i]), float(uy[i])
+        x1_i, y1_i, len1 = float(x1[i]), float(y1[i]), float(lengths[i])
+        sl = slice(i + 1, None)
+        idx = np.flatnonzero(np.abs(ux_i * uy[sl] - uy_i * ux[sl]) <= 0.05)
+        if not idx.size:
+            continue
+        j = idx + (i + 1)
+        signed = (mx[j] - x1_i) * uy_i - (my[j] - y1_i) * ux_i
+        d = np.abs(signed)
+        dist_ok = (d >= 0.1) & (d <= 0.5)
+        if not dist_ok.any():
+            continue
+        j, signed, d = j[dist_ok], signed[dist_ok], d[dist_ok]
+        u1 = (x1[j] - x1_i) * ux_i + (y1[j] - y1_i) * uy_i
+        u2 = (x2[j] - x1_i) * ux_i + (y2[j] - y1_i) * uy_i
+        lo = np.maximum(0.0, np.minimum(u1, u2))
+        hi = np.minimum(len1, np.maximum(u1, u2))
+        ov = hi - lo >= 0.4
+        if not ov.any():
+            continue
+        for k, sg, dk, lok, hik in zip(
+            j[ov].tolist(),
+            signed[ov].tolist(),
+            d[ov].tolist(),
+            lo[ov].tolist(),
+            hi[ov].tolist(),
+            strict=False,
+        ):
+            sgn = 1.0 if sg > 0 else -1.0
+            ox, oy = uy_i * dk * 0.5 * sgn, -ux_i * dk * 0.5 * sgn
             centre = (
-                (x1 + ux * lo + ox, y1 + uy * lo + oy),
-                (x1 + ux * hi + ox, y1 + uy * hi + oy),
+                (x1_i + ux_i * lok + ox, y1_i + uy_i * lok + oy),
+                (x1_i + ux_i * hik + ox, y1_i + uy_i * hik + oy),
             )
             # LSD polarity: (uy, -ux) points to the lighter side of the first edge.
-            same_direction = ux * (a2 - a1) + uy * (b2 - b1) > 0
-            if _contradicts_band(lab, work_ppg, centre, (uy, -ux), d, same_direction):
+            same_direction = bool(ux_i * dx[k] + uy_i * dy[k] > 0)
+            if _contradicts_band(lab, work_ppg, centre, (uy_i, -ux_i), dk, same_direction):
                 continue
-            out.append(WallBand(centre, d))
+            out.append(WallBand(centre, dk))
     return _dedupe(out, tol=0.15)
 
 
 def _dedupe(segs: list[WallBand], tol: float) -> list[WallBand]:
     """Drop segments mostly lying on an already-kept longer one (the line detector emits copies)."""
+    if not segs:
+        return []
+    tol2 = tol * tol
     kept: list[WallBand] = []
+    # (ax, ay, dx, dy, inv_len2, minx, maxx, miny, maxy) expanded by tol for fast AABB pruning.
+    kept_meta: list[tuple[float, float, float, float, float, float, float, float, float]] = []
     for band in sorted(segs, key=lambda s: -math.dist(*s.centreline)):
-        a, b = band.centreline
-        n = max(2, int(math.dist(a, b) / 0.1))
-        pts = [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]
-        covered = sum(
-            any(dist_to_segment(p, s.centreline) <= tol for s in kept) for p in pts
-        ) / len(pts)
-        if covered < 0.6:
-            kept.append(band)
+        (ax, ay), (bx, by) = band.centreline
+        dx_b, dy_b = bx - ax, by - ay
+        length = math.hypot(dx_b, dy_b)
+        b_minx, b_maxx = (ax, bx) if ax <= bx else (bx, ax)
+        b_miny, b_maxy = (ay, by) if ay <= by else (by, ay)
+        near = [
+            m
+            for m in kept_meta
+            if b_minx <= m[6] and b_maxx >= m[5] and b_miny <= m[8] and b_maxy >= m[7]
+        ]
+        if near:
+            n = max(2, int(length / 0.1))
+            total = n + 1
+            hits = 0
+            for idx in range(total):
+                px = ax + dx_b * idx / n
+                py = ay + dy_b * idx / n
+                for kx, ky, kdx, kdy, inv_l2, minx, maxx, miny, maxy in near:
+                    if not (minx <= px <= maxx and miny <= py <= maxy):
+                        continue
+                    if inv_l2 == 0.0:
+                        ex, ey = px - kx, py - ky
+                    else:
+                        t = ((px - kx) * kdx + (py - ky) * kdy) * inv_l2
+                        if t < 0.0:
+                            t = 0.0
+                        elif t > 1.0:
+                            t = 1.0
+                        ex = px - (kx + t * kdx)
+                        ey = py - (ky + t * kdy)
+                    if ex * ex + ey * ey <= tol2:
+                        hits += 1
+                        break
+                if hits / total >= 0.6 or (hits + total - 1 - idx) / total < 0.6:
+                    break
+            if hits / total >= 0.6:
+                continue
+        kept.append(band)
+        len2 = dx_b * dx_b + dy_b * dy_b
+        kept_meta.append(
+            (
+                ax,
+                ay,
+                dx_b,
+                dy_b,
+                0.0 if len2 == 0.0 else 1.0 / len2,
+                b_minx - tol,
+                b_maxx + tol,
+                b_miny - tol,
+                b_maxy + tol,
+            )
+        )
     return kept
 
 
@@ -933,6 +1021,15 @@ def pixel_floor_walls(rgb: np.ndarray, ppg: float) -> PixelFloor | None:
     if cols < 4 or rows < 4:
         return None
     if abs(width / ppg - cols) > 0.05 or abs(height / ppg - rows) > 0.05:
+        return None
+    # Reject high-colour images before packing and sorting every pixel.
+    sample = rgb[::8, ::8]
+    sample_packed = (
+        (sample[..., 0].astype(np.uint32) << 16)
+        | (sample[..., 1].astype(np.uint32) << 8)
+        | sample[..., 2].astype(np.uint32)
+    )
+    if len(np.unique(sample_packed)) > _PIXEL_MAX_COLOURS:
         return None
     packed = (
         (rgb[..., 0].astype(np.uint32) << 16)

@@ -8,18 +8,24 @@ import socket
 import sys
 import webbrowser
 from http.client import HTTPConnection, HTTPException
+from importlib.metadata import version
 from pathlib import Path
 from typing import Never
 from urllib.parse import urlencode
 
-import uvicorn
-
-from map_to_uvtt.app import VERSION, EditorTabs, create_app
-from map_to_uvtt.battlemat import load_battlemat, read_path
-
 HOST = "127.0.0.1"
 START_TIMEOUT = 60
 CLOSE_DELAY = 15
+VERSION = version("map-to-uvtt")
+_MAX_LAUNCH_BYTES = 100_000_000
+
+
+def _read_launch_bytes(path: Path) -> bytes:
+    with path.open("rb") as file:
+        data = file.read(_MAX_LAUNCH_BYTES + 1)
+    if len(data) > _MAX_LAUNCH_BYTES:
+        raise ValueError("Use a battlemat file of at most 100 MB.")
+    return data
 
 
 def fail(message: str) -> Never:
@@ -42,7 +48,7 @@ def open_editor(url: str, manual: bool):
 
 
 def reuse(port: int, path: Path | None, manual: bool):
-    data = read_path(path) if path else b""
+    data = _read_launch_bytes(path) if path else b""
     conflict = f"Port {port} is in use. Close the other application or use --port."
     connection = HTTPConnection(HOST, port, timeout=5)
     try:
@@ -77,6 +83,11 @@ def reuse(port: int, path: Path | None, manual: bool):
 
 
 async def serve(listener: socket.socket, path: Path | None, manual: bool) -> None:
+    import uvicorn
+
+    from map_to_uvtt.app import EditorTabs, create_app
+    from map_to_uvtt.battlemat import load_battlemat, read_path
+
     port = listener.getsockname()[1]
     tabs = EditorTabs(CLOSE_DELAY, START_TIMEOUT)
     image = load_battlemat(path.name, read_path(path)).source if path else None

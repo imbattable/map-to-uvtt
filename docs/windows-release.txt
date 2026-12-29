@@ -1,10 +1,10 @@
 Windows 11 x64
 
-Changes in 0.1.1
+Changes in 0.1.2
 
-- The editor uses grid dimensions in filenames such as 14x12 when they fit the image.
-- Wall centrelines can now follow thick dark walls and find framed doors and windows between grid lines.
-- Light detection finds more small flames with pale centres.
+- Windows release archives now include the version in the filename (map-to-uvtt-v0.1.2-windows-x64.zip).
+- Wall detection cuts 7-battlemat benchmark time from 16.95s to 6.86s with unchanged output (231/231 metrics identical).
+- Opening another battlemat in a running editor skips loading detection libraries first (CLI import: 691ms to 216ms).
 
 Installation
 

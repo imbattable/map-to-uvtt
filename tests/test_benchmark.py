@@ -659,6 +659,13 @@ def test_render_enforces_git_ignored_location_inside_git_repo(tmp_path: Path, ca
     )
     assert (valid_out / "report.json").is_file()
 
+    # 6. Non-ASCII ignored paths (both cp1252 and wider UTF-8) must succeed cleanly.
+    from scripts.benchmark.runner import _check_git_ignored_dir
+
+    for non_ascii in ("café", "日本語"):
+        target = repo / "benchmark" / non_ascii
+        _check_git_ignored_dir(target, target)
+
 
 def test_render_allows_local_ignored_benchmark_dir_when_benchmark_points_elsewhere(
     tmp_path: Path, monkeypatch

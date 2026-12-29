@@ -1,6 +1,6 @@
 [project]
 name = "map-to-uvtt"
-version = "0.1.1"
+version = "0.1.2"
 description = "Turns a fantasy battlemat image into a UVTT map file."
 requires-python = ">=3.12"
 dependencies = [

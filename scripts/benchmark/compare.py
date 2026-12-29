@@ -397,7 +397,35 @@ def validate_reference_report(
         raise ComparisonError(
             f"Reference report has skipped/incomplete case(s): {', '.join(skipped)}"
         )
+    for cid in required_case_ids:
+        ref_case = ref_cases[cid]
+        _validate_fingerprints(cid, ref_case.get("fingerprints"), ref_case.get("fingerprints"))
+        _validate_confirmed_grid(
+            cid, ref_case.get("confirmed_grid"), ref_case.get("confirmed_grid")
+        )
+        ref_strats = _require_mapping(ref_case.get("strategies"), f"reference strategies for {cid}")
+        for strat in REQUIRED_STRATEGIES:
+            if strat not in ref_strats:
+                raise ComparisonError(f"Reference case {cid!r} is missing strategy {strat!r}.")
+            scores = _require_mapping(ref_strats[strat], f"reference {cid}/{strat}")
+            for spec in METRIC_SPECS:
+                _extract_metric(scores, spec, f"reference {cid}/{strat}")
+        ref_auto = ref_case.get("auto_strategy")
+        if not isinstance(ref_auto, str) or ref_auto not in ref_strats:
+            raise ComparisonError(f"Reference case {cid!r} has invalid auto_strategy {ref_auto!r}.")
     return ref_cases
+
+
+def validate_case_inputs(
+    case_id: str,
+    ref_case: dict[str, Any],
+    *,
+    fingerprints: dict[str, str],
+    confirmed_grid: dict[str, Any],
+) -> None:
+    """Validate candidate case fingerprints and confirmed grid against a reference case."""
+    _validate_fingerprints(case_id, ref_case.get("fingerprints"), fingerprints)
+    _validate_confirmed_grid(case_id, ref_case.get("confirmed_grid"), confirmed_grid)
 
 
 def compare_reports(

@@ -31,6 +31,7 @@ from scripts.benchmark.compare import (
     ComparisonError,
     compare_reports,
     format_comparison,
+    validate_case_inputs,
     validate_reference_report,
 )
 from scripts.benchmark.exceptions import (
@@ -145,15 +146,21 @@ def _near(points: np.ndarray, lines: list[list[Point]], tol: float) -> np.ndarra
     segs = [(a, b) for line in lines for a, b in zip(line, line[1:], strict=False)]
     if not segs or not len(points):
         return np.zeros(len(points), dtype=bool)
-    a = np.asarray([s[0] for s in segs])
-    d = np.asarray([s[1] for s in segs]) - a
-    denom = np.maximum((d * d).sum(axis=1), 1e-12)
+    a = np.asarray([s[0] for s in segs], dtype=np.float64)
+    d = np.asarray([s[1] for s in segs], dtype=np.float64) - a
+    ax, ay = a[:, 0], a[:, 1]
+    dx, dy = d[:, 0], d[:, 1]
+    inv_denom = 1.0 / np.maximum(dx * dx + dy * dy, 1e-12)
+    tol2 = tol * tol
     near = np.zeros(len(points), dtype=bool)
     for start in range(0, len(points), 2000):
-        p = points[start : start + 2000, None, :]
-        t = np.clip(((p - a) * d).sum(axis=2) / denom, 0, 1)
-        dist = np.linalg.norm(a + d * t[..., None] - p, axis=2)
-        near[start : start + 2000] = (dist <= tol).any(axis=1)
+        chunk = points[start : start + 2000]
+        px = chunk[:, 0:1] - ax
+        py = chunk[:, 1:2] - ay
+        t = np.clip((px * dx + py * dy) * inv_denom, 0.0, 1.0)
+        ex = px - t * dx
+        ey = py - t * dy
+        near[start : start + 2000] = (ex * ex + ey * ey <= tol2).any(axis=1)
     return near
 
 
@@ -459,27 +466,26 @@ def _git_revision() -> str:
     repo = Path(__file__).parents[2]
     git_env = _clean_git_env()
     try:
-        sha = subprocess.check_output(
-            ["git", "rev-parse", "HEAD"],
+        out = subprocess.check_output(
+            ["git", "status", "--porcelain=v2", "--branch"],
             cwd=repo,
             env=git_env,
             stderr=subprocess.DEVNULL,
             text=True,
-        ).strip()
-    except (OSError, subprocess.CalledProcessError):
-        return "unknown"
-    try:
-        dirty = bool(
-            subprocess.check_output(
-                ["git", "status", "--porcelain"],
-                cwd=repo,
-                env=git_env,
-                stderr=subprocess.DEVNULL,
-                text=True,
-            ).strip()
+            encoding="utf-8",
+            errors="replace",
         )
     except (OSError, subprocess.CalledProcessError):
-        dirty = False
+        return "unknown"
+    sha = ""
+    dirty = False
+    for line in out.splitlines():
+        if line.startswith("# branch.oid "):
+            sha = line.removeprefix("# branch.oid ").strip()
+        elif not line.startswith("#") and line:
+            dirty = True
+    if not sha or sha == "(initial)":
+        return "unknown"
     return f"{sha}+dirty" if dirty else sha
 
 
@@ -564,6 +570,7 @@ def _build_report_payload(
     *,
     selectors: list[str] | None,
     artifacts_by_case: dict[str, dict[str, Any]] | None = None,
+    revision: str | None = None,
 ) -> dict[str, Any]:
     report_cases: list[dict[str, Any]] = []
     for ev in evaluations:
@@ -586,7 +593,7 @@ def _build_report_payload(
         report_cases.append(entry)
     return {
         "version": REPORT_VERSION,
-        "revision": _git_revision(),
+        "revision": _git_revision() if revision is None else revision,
         "scope": "focused" if selectors else "full",
         "selectors": list(selectors or []),
         "case_ids": [ev.case.id for ev in evaluations],
@@ -603,6 +610,7 @@ def _write_render_bundle(
     selectors: list[str] | None,
     fog: bool = False,
     probe_set: ProbeSet | None = None,
+    revision: str | None = None,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     render_dir.mkdir(parents=True, exist_ok=True)
     artifacts_by_case: dict[str, dict[str, Any]] = {}
@@ -636,7 +644,7 @@ def _write_render_bundle(
             fog_by_case[ev.case.id] = fog_info
         artifacts_by_case[ev.case.id] = case_artifacts
     report = _build_report_payload(
-        evaluations, selectors=selectors, artifacts_by_case=artifacts_by_case
+        evaluations, selectors=selectors, artifacts_by_case=artifacts_by_case, revision=revision
     )
     (render_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
     return report, fog_by_case
@@ -673,8 +681,14 @@ def _clean_git_env() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
 
 
+def _has_git_ancestor(path: Path) -> bool:
+    return any((parent / ".git").exists() for parent in (path, *path.parents))
+
+
 def _git_repo_root(path: Path) -> Path | None:
     anchor = _nearest_existing_dir(path)
+    if not _has_git_ancestor(anchor):
+        return None
     try:
         out = subprocess.check_output(
             ["git", "rev-parse", "--show-toplevel"],
@@ -701,25 +715,30 @@ def _check_git_ignored_dir(candidate: Path, display_path: Path) -> None:
         return
     rel_posix = rel.as_posix()
     git_env = _clean_git_env()
-    for probe in (rel_posix, f"{rel_posix}/report.json"):
-        ignored = subprocess.run(
-            ["git", "check-ignore", "-q", "--", probe],
-            cwd=repo_root,
-            env=git_env,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
+    probes = (rel_posix, f"{rel_posix}/report.json")
+    ignored = subprocess.run(
+        ["git", "check-ignore", "-z", "--stdin"],
+        cwd=repo_root,
+        env=git_env,
+        input="\0".join(probes) + "\0",
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    matched = {item for item in ignored.stdout.split("\0") if item}
+    if ignored.returncode != 0 or matched != set(probes):
+        raise ValueError(
+            f"Render directory inside a git repository must be git-ignored: {display_path}"
         )
-        if ignored.returncode != 0:
-            raise ValueError(
-                f"Render directory inside a git repository must be git-ignored: {display_path}"
-            )
     tracked = subprocess.check_output(
         ["git", "ls-files", "--", rel_posix],
         cwd=repo_root,
         env=git_env,
         stderr=subprocess.DEVNULL,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     ).strip()
     if tracked:
         raise ValueError(
@@ -769,6 +788,7 @@ def _render_and_emit(
     as_json: bool,
     payload: dict[str, Any] | list[dict[str, Any]],
     text_body: str,
+    revision: str | None = None,
 ) -> None:
     """Optionally write render+fog artifacts, attach fog metadata, and print JSON or text."""
     fog_by_case: dict[str, dict[str, Any]] = {}
@@ -779,6 +799,7 @@ def _render_and_emit(
             selectors=selectors,
             fog=fog,
             probe_set=probe_set,
+            revision=revision,
         )
     if fog and fog_by_case:
         if isinstance(payload, dict):
@@ -867,7 +888,7 @@ def main(argv: list[str] | None = None) -> None:
                 reference_report = load_report(args.compare)
             except (OSError, json.JSONDecodeError, ValueError) as err:
                 raise ComparisonError(f"Invalid reference report at {args.compare}: {err}") from err
-            validate_reference_report(
+            ref_cases = validate_reference_report(
                 reference_report,
                 expected_version=REPORT_VERSION,
                 expected_tolerances={"wall": WALL_TOL, "portal": PORTAL_TOL, "light": LIGHT_TOL},
@@ -884,8 +905,33 @@ def main(argv: list[str] | None = None) -> None:
                     case_ids=[c.id for c in cases],
                     metric_kinds={spec.name: spec.kind for spec in METRIC_SPECS},
                 )
+            for case in cases:
+                image_path, key_path = args.benchmark / case.image, args.benchmark / case.key
+                if not image_path.is_file() or not key_path.is_file():
+                    raise ComparisonError(
+                        f"Candidate case {case.id!r} is incomplete: files not found."
+                    )
+                key = _load_key(key_path)
+                with Image.open(image_path) as image:
+                    width, height = image.size
+                validate_case_inputs(
+                    case.id,
+                    ref_cases[case.id],
+                    fingerprints={
+                        "input_sha256": _sha256(image_path),
+                        "key_sha256": _sha256(key_path),
+                    },
+                    confirmed_grid={
+                        "pixels_per_grid": float(width / key["size"][0]),
+                        "map_size": {"x": key["size"][0], "y": key["size"][1]},
+                        "image_size": {"width": int(width), "height": int(height)},
+                    },
+                )
+            revision = _git_revision()
             evaluations = [_evaluate_case(args.benchmark, case, probe_set) for case in cases]
-            candidate_report = _build_report_payload(evaluations, selectors=args.cases)
+            candidate_report = _build_report_payload(
+                evaluations, selectors=args.cases, revision=revision
+            )
             comparison = compare_reports(
                 reference_report,
                 candidate_report,
@@ -907,6 +953,7 @@ def main(argv: list[str] | None = None) -> None:
             as_json=args.json,
             payload=comparison,
             text_body=format_comparison(comparison),
+            revision=revision,
         )
         if comparison["exit_code"] != 0:
             raise SystemExit(comparison["exit_code"])
